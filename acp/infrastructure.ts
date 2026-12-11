@@ -15,7 +15,9 @@ export function installInfrastructure(pi:any,options:any={}){
  const on=(name:string,fn:any)=>pi.on(name,(e:any,c:any)=>{ctx=c;const failed=()=>observe(()=>l.event('collection_error',{component:name,control_action:'none'}));try{const v=fn(e,c);return v?.catch?v.catch(failed):v;}catch{failed();}});
  on('session_start',async(_e:any,c:any)=>{
   core.session=c.sessionManager.getSessionId();core.workspace=c.cwd??options.workspace??null;l.session=core.session;
-  if(c.modelRegistry&&pi.setModel){const bound=c.modelRegistry.find('dsink-local','inkling-2-mini');if(!bound||bound.api!==API||!await pi.setModel(bound))throw new Error('DwarfStar Inkling transport guard binding failed');}
+  // Bind the session to the guarded transport for the profile's own served model (its provider config names exactly one).
+  // M8: a fixed 'inkling-2-mini' here left any other model's requests on the unguarded built-in API.
+  if(c.modelRegistry&&pi.setModel){const bound=c.modelRegistry.find('dsink-local',source.models[0].id);if(!bound||bound.api!==API||!await pi.setModel(bound))throw new Error('DwarfStar Inkling transport guard binding failed');}
   observe(()=>l.event('session_start',{profile:activeProfile().name,tool_names:pi.getActiveTools(),capabilities:'agent-tools/extension.ts environmental bootstrap',recovery_enabled:settings.recovery_enabled,telemetry_enabled:settings.telemetry_enabled}));
  });
  on('input',(e:any)=>{if(e.source!=='extension')freshUser=true;});

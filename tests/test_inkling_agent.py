@@ -13,6 +13,8 @@ os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
 from dsink import agent, agent_patch, agent_runtime, catalog, diagnostics, identity, instance  # noqa: E402
 from dsink.identity import Production, Q4  # noqa: E402
 
+CODE = Path(__file__).resolve().parents[1]
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = json.loads((ROOT / "acp/omp-patch.json").read_text())
 CALLS = json.loads((ROOT / "tests/fixtures/inkling-tool-calls.json").read_text())
@@ -132,3 +134,22 @@ class ToolCallFormat(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuardBindingTests(unittest.TestCase):
+    """Inkling M8: the agent extension rebinds each session to the guarded transport by the profile's own served model.
+    A fixed 'inkling-2-mini' left the abliterated profile's requests on Oh My Pi's unguarded built-in API (no repetition
+    guard, recovery or receipts) while everything else still worked."""
+
+    def test_the_binding_names_no_fixed_model(self):
+        source = (CODE / "acp/infrastructure.ts").read_text()
+        self.assertIn("modelRegistry.find('dsink-local',source.models[0].id)", source)
+        self.assertNotIn("find('dsink-local','inkling-2-mini')", source)
+
+    def test_each_profile_provider_declares_exactly_its_models_served_id(self):
+        from dsink import catalog, instance
+
+        for profile in catalog.profiles():
+            text = instance.provider_yaml(profile["id"])
+            ids = [line.split(":", 1)[1].strip() for line in text.splitlines() if line.strip().startswith("- id:")]
+            self.assertEqual(ids, [catalog.model(profile["model"])["served_model_id"]], profile["id"])

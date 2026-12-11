@@ -67,3 +67,13 @@ class HubTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReceiptProfileTests(unittest.TestCase):
+    def test_both_models_profiles_are_kept_and_anything_else_is_blanked(self):
+        from dsink.telemetry import inference
+        from dsink import catalog
+
+        for profile in catalog.profiles():
+            self.assertEqual(inference.receipt({"prompt_tokens": 10, "profile": profile["id"]})["profile"], profile["id"])
+        self.assertNotIn("profile", inference.receipt({"prompt_tokens": 10, "profile": "qwen4-abliterated-high"}))
