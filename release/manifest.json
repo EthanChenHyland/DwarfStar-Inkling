@@ -15,13 +15,13 @@
   "bundle_id": "local.dwarfstar-inkling.workstation",
   "executable": "DwarfStarInkling",
   "name": "DwarfStar Inkling",
-  "version": "0.1.0"
+  "version": "0.2.0"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "2f3fcf27e8442ed95f782743feae11d9b9bbd37e203ab2aa495c4e4837da57b2",
   "acp/omp-patch.json": "1177c8f8c731108fc25f77820f2bccdc84b11651aaa08056650e22af504343af",
   "config/models/inkling2-mini.json": "0b8fa6a41d1220b6e531aa8a64e7d3bd11963cd3adab67ea4fd3e676bb42aa04",
-  "config/profiles.json": "521bcdc8cfb19f15b9ddcd96f1ec742b3e40f3d41ae5ac9b1ed477fc669416e8",
+  "config/profiles.json": "997f8d51eb731a8cab24df61490c08a7c257d225aed7bb76987085460be5dc11",
   "config/runtime-policy.json": "48c3527d9a15d46c20e4c779d8f06f141ff1c71b2502877f95d8bd83ef72b8ca",
   "config/runtimes.json": "cc876f6483f34cfad3e5d79134c5a33e368d63e77064cb84d45122335c5eb875"
  },
@@ -34,7 +34,8 @@
   "env_prefix": "DSINK_",
   "ports": {
    "models": {
-    "inkling2-mini": 8230
+    "inkling2-mini": 8230,
+    "inkling2-mini-abliterated": 8232
    },
    "service": 8238,
    "telemetry": 8239
@@ -158,12 +159,262 @@
     "repository": "thinkingmachines/Inkling-2-Mini",
     "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
    }
+  },
+  "inkling2-mini-abliterated": {
+   "assets": {
+    "draft": {
+     "bytes": 989983168,
+     "files": [
+      {
+       "bytes": 1581,
+       "git_blob_sha1": "50bbb90c56f7da6c41ef378fa235a891daf5a238",
+       "name": ".gitattributes"
+      },
+      {
+       "bytes": 4660,
+       "git_blob_sha1": "37585acb42d4aaf3f23e699fabfbda4ed4d34ab7",
+       "name": "README.md"
+      },
+      {
+       "bytes": 1311,
+       "git_blob_sha1": "757cd692eced9a0d8a23f13462fa9e4313f4524a",
+       "name": "config.json"
+      },
+      {
+       "bytes": 989975616,
+       "name": "model.safetensors",
+       "sha256": "217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee"
+      }
+     ],
+     "license": "apache-2.0 (card metadata; the repository has no LICENSE file). Fetched only from the original repository; never redistributed.",
+     "path": "Models/Inkling-2-Mini/incoai--Inkling-2-Mini-DFlash2@4f9088ea66c21f2b99ed657d1941c306b03e84d2",
+     "repository": "incoai/Inkling-2-Mini-DFlash2",
+     "revision": "4f9088ea66c21f2b99ed657d1941c306b03e84d2"
+    },
+    "target": {
+     "bytes": 19552405430,
+     "files": [
+      {
+       "bytes": 1570,
+       "git_blob_sha1": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+       "name": ".gitattributes"
+      },
+      {
+       "bytes": 4878,
+       "git_blob_sha1": "9b725983619cc17033c638e423843a581a6f3ca1",
+       "name": "README.md"
+      },
+      {
+       "bytes": 6868,
+       "git_blob_sha1": "cae99e08917fe3d9ff21551a7c9a835981c69032",
+       "name": "chat_template.jinja"
+      },
+      {
+       "bytes": 2722,
+       "git_blob_sha1": "e6c170c3fb666c50e3b509493b6b7a8f948b7d15",
+       "name": "config.json"
+      },
+      {
+       "bytes": 98,
+       "git_blob_sha1": "1b5d49d129001d2be58c2f254bfae3221eab6d96",
+       "name": "generation_config.json"
+      },
+      {
+       "bytes": 67924,
+       "git_blob_sha1": "ec915fa4d2b07bfe26240f71e981d34778022baf",
+       "name": "hf_quant_config.json"
+      },
+      {
+       "bytes": 19526019168,
+       "delta": {
+        "base_model": "inkling2-mini",
+        "base_name": "model-00001-of-00001.safetensors",
+        "base_role": "target",
+        "base_sha256": "65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1",
+        "ranges": [
+         [
+          0,
+          148416
+         ],
+         [
+          946504032,
+          960659808
+         ],
+         [
+          1000980576,
+          1015136352
+         ],
+         [
+          1055457120,
+          1069612896
+         ],
+         [
+          1114947168,
+          1129102944
+         ],
+         [
+          1174151520,
+          1188307296
+         ],
+         [
+          1233346656,
+          1247502432
+         ],
+         [
+          1292541792,
+          1306697568
+         ],
+         [
+          1351736928,
+          1365892704
+         ],
+         [
+          1410932064,
+          1425087840
+         ],
+         [
+          1470422112,
+          1484577888
+         ],
+         [
+          1529626464,
+          1543782240
+         ],
+         [
+          1584103008,
+          1598258784
+         ],
+         [
+          1638579552,
+          1652735328
+         ],
+         [
+          1693056096,
+          1707211872
+         ],
+         [
+          1747532640,
+          1761688416
+         ],
+         [
+          1802009184,
+          1816164960
+         ],
+         [
+          1856780640,
+          1870936416
+         ],
+         [
+          1911266400,
+          1925422176
+         ],
+         [
+          1965742944,
+          1979898720
+         ],
+         [
+          2020514400,
+          2034670176
+         ],
+         [
+          2075000160,
+          2089155936
+         ],
+         [
+          2134195296,
+          2148351072
+         ],
+         [
+          2193390432,
+          2207546208
+         ],
+         [
+          2252585568,
+          2266741344
+         ]
+        ],
+        "tensors": [
+         "model.llm.layers.0.attn.wo_ud.weight",
+         "model.llm.layers.1.attn.wo_ud.weight",
+         "model.llm.layers.10.attn.wo_ud.weight",
+         "model.llm.layers.11.attn.wo_ud.weight",
+         "model.llm.layers.12.attn.wo_ud.weight",
+         "model.llm.layers.13.attn.wo_ud.weight",
+         "model.llm.layers.14.attn.wo_ud.weight",
+         "model.llm.layers.15.attn.wo_ud.weight",
+         "model.llm.layers.16.attn.wo_ud.weight",
+         "model.llm.layers.17.attn.wo_ud.weight",
+         "model.llm.layers.18.attn.wo_ud.weight",
+         "model.llm.layers.19.attn.wo_ud.weight",
+         "model.llm.layers.2.attn.wo_ud.weight",
+         "model.llm.layers.20.attn.wo_ud.weight",
+         "model.llm.layers.21.attn.wo_ud.weight",
+         "model.llm.layers.22.attn.wo_ud.weight",
+         "model.llm.layers.23.attn.wo_ud.weight",
+         "model.llm.layers.3.attn.wo_ud.weight",
+         "model.llm.layers.4.attn.wo_ud.weight",
+         "model.llm.layers.5.attn.wo_ud.weight",
+         "model.llm.layers.6.attn.wo_ud.weight",
+         "model.llm.layers.7.attn.wo_ud.weight",
+         "model.llm.layers.8.attn.wo_ud.weight",
+         "model.llm.layers.9.attn.wo_ud.weight"
+        ]
+       },
+       "name": "model-00001-of-00001.safetensors",
+       "sha256": "3cff0666b5c3cb329edd26cbb73281665e15324650b2f378575e8e960fa3beee"
+      },
+      {
+       "bytes": 109299,
+       "git_blob_sha1": "a32e373d6e953a3a6dc6acf4a824caf76f7942f7",
+       "name": "model.safetensors.index.json"
+      },
+      {
+       "bytes": 461,
+       "git_blob_sha1": "0e6df76a75a15f8af795dc08346dad6741f6421e",
+       "name": "processor_config.json"
+      },
+      {
+       "bytes": 529,
+       "git_blob_sha1": "e4fe9735b528be1c630eb832d655fc8c4c2c309f",
+       "name": "special_tokens_map.json"
+      },
+      {
+       "bytes": 26178678,
+       "name": "tokenizer.json",
+       "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+      },
+      {
+       "bytes": 13235,
+       "git_blob_sha1": "abf8fb60451e6c33d2cfa3c4dfab9f8c1e7516aa",
+       "name": "tokenizer_config.json"
+      }
+     ],
+     "license": "apache-2.0 (card metadata)",
+     "path": "Models/Inkling-2-Mini/yanauto--Inkling-2-Mini-heretic@498defb9e67fa56253cdfc0b8d0918b286b3e9de",
+     "repository": "yanauto/Inkling-2-Mini-heretic",
+     "revision": "498defb9e67fa56253cdfc0b8d0918b286b3e9de"
+    }
+   },
+   "context": 131072,
+   "display_name": "Inkling 2 Mini Abliterated",
+   "max_output": 65536,
+   "runtime": "splash-m1-1.7.7-m1",
+   "served_model_id": "inkling-2-mini-abliterated",
+   "upstream": {
+    "license": "Apache-2.0",
+    "repository": "thinkingmachines/Inkling-2-Mini",
+    "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+   }
   }
  },
  "product": "DwarfStar Inkling",
  "product_id": "dwarfstar-inkling",
  "profiles": {
   "available": {
+   "inkling2-mini-abliterated-high": {
+    "model": "inkling2-mini-abliterated",
+    "reasoning_effort": "high"
+   },
    "inkling2-mini-high": {
     "model": "inkling2-mini",
     "reasoning_effort": "high"
@@ -220,6 +471,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.1.0",
- "version": "0.1.0"
+ "tag": "v0.2.0",
+ "version": "0.2.0"
 }
