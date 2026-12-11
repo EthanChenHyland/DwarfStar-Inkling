@@ -120,10 +120,11 @@ Splash's own `/status` plan at 131,072 tokens:
 | | Value |
 |---|---|
 | Target weights | 19,557,188,096 bytes (18.21 GiB) |
-| Draft weights | 428,015,616 bytes |
+| Draft weights | 428,015,616 bytes (0.40 GiB) |
 | Vision | 0 (not loaded) |
-| Buffers | 1.69 GiB |
-| Fixed runtime | 21,626,634,752 bytes (20.14 GiB) |
+| Reserved buffers in the fixed runtime (shared prefill 600,965,120, shared decode 230,588,416, pipeline 268,435,456, runtime overhead 536,870,912, state staging 4,571,136) | 1,641,431,040 bytes (1.53 GiB) |
+| Fixed runtime = target + draft + reserved buffers, exactly | 21,626,634,752 bytes (20.14 GiB) |
+| Outside the fixed runtime, per lane: lane state 48,431,104; page and window tables 6,307,840 | 54,738,944 bytes |
 | KV | INT8, float32 scales, 540,672-byte pages of 32 tokens = **16,896 bytes per token** (2.06 GiB at 128K) |
 | KV capacity left in the 50.8 GiB budget | 32.7 GB |
 | `attention_layers` | **48**: the 24 weight layers with the 12 loop layers applied three times |
@@ -132,6 +133,15 @@ Splash's own `/status` plan at 131,072 tokens:
 
 * M0 estimated 32 KiB per token at BF16 KV, which is 16 KiB at INT8: Splash's 16.5 KiB includes the scales.
 * The catalog's memory plan now uses these measured values.
+* **Correction (M2):** M1 first wrote "buffers 1.69 GiB" here, which does not add up to the 20.14 GiB fixed runtime.
+  * "1.69" was a decimal-GB figure (1,696,169,984 bytes = 1.58 GiB) for a wider bucket. That bucket also included lane
+    state and the page/window tables, which Splash keeps outside the fixed runtime.
+  * The reconciled split is above: 18.21 + 0.40 + 1.53 = 20.14 GiB.
+  * `runtime_control.fixed_runtime_breakdown` and `tests/test_memory_accounting.py` now check this against the recorded
+    plan.
+* Measured Metal memory (19.56-19.77 GiB) is below the 20.14 GiB fixed figure: the pipeline and runtime-overhead
+  reserves (0.75 GiB) are budget, not allocations. That is an inference from Splash's field names, not documented
+  behaviour.
 
 ### Text readiness
 

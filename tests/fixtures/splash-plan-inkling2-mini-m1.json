@@ -1,0 +1,32 @@
+{
+ "about": "Splash 1.7.7-m1's /status memory_plan for Inkling 2 Mini at 131,072 tokens and 3 passes on the M1 Max (Inkling M1 bring-up, 2026-12-11; bringup.json). Subset used by tests/test_memory_accounting.py.",
+ "budget": {
+  "target_weights_bytes": 19557188096,
+  "draft_weights_bytes": 428015616,
+  "vision_weights_bytes": 0,
+  "lane_state_bytes": 48431104,
+  "shared_prefill_bytes": 600965120,
+  "shared_decode_bytes": 230588416,
+  "pipeline_reserve_bytes": 268435456,
+  "runtime_overhead_reserve_bytes": 536870912,
+  "streamed_table_bytes": 0,
+  "ane_ffn_bytes": 0,
+  "state_staging_bytes": 4571136,
+  "fixed_runtime_bytes": 21626634752,
+  "hard_budget_bytes": 54549532836,
+  "kv_page_tokens": 32,
+  "kv_page_bytes": 540672,
+  "recommended_working_set_bytes": 55662788608
+ },
+ "model": {
+  "attention_layers": 48,
+  "kv_format": "int8",
+  "kv_page_tokens": 32,
+  "kv_page_bytes": 540672,
+  "memory": {
+   "page_table_bytes": 1064960,
+   "window_table_bytes": 5242880,
+   "lane_state_bytes": 48431104
+  }
+ }
+}

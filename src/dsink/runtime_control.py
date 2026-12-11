@@ -443,6 +443,24 @@ def advanced_telemetry(base_url: str, since: int = 0, level: int = 2) -> dict:
         return {}
 
 
+# What Splash 1.7.7-m1 counts in its fixed runtime (budget.fixed_runtime_bytes): the weights and five reserved buffers.
+# Lane state, page and window tables and the KV cache come out of the dynamic budget. Verified against Inkling's M1 plan
+# (tests/fixtures/splash-plan-inkling2-mini-m1.json) by tests/test_memory_accounting.py.
+FIXED_BUFFERS = ("shared_prefill_bytes", "shared_decode_bytes", "pipeline_reserve_bytes", "runtime_overhead_reserve_bytes",
+                 "state_staging_bytes")
+FIXED_WEIGHTS = ("target_weights_bytes", "draft_weights_bytes", "vision_weights_bytes", "streamed_table_bytes", "ane_ffn_bytes")
+
+
+def fixed_runtime_breakdown(budget: dict) -> dict:
+    """Splash's fixed runtime split into weights and reserved buffers, with whether the parts add up exactly."""
+    weights = {k: int(budget.get(k, 0)) for k in FIXED_WEIGHTS}
+    buffers = {k: int(budget.get(k, 0)) for k in FIXED_BUFFERS}
+    total = sum(weights.values()) + sum(buffers.values())
+    return {"weights": weights, "buffers": buffers, "weights_bytes": sum(weights.values()), "buffers_bytes": sum(buffers.values()),
+            "sum_bytes": total, "fixed_runtime_bytes": int(budget["fixed_runtime_bytes"]), "exact": total == int(budget["fixed_runtime_bytes"]),
+            "outside_fixed": {"lane_state_bytes": int(budget.get("lane_state_bytes", 0))}}
+
+
 def splash_memory_plan() -> dict:
     """Splash reports its own plan on /status; mapped to the catalog's memory fields."""
     try:

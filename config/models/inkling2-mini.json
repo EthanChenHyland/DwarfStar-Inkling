@@ -208,7 +208,7 @@
     "buffers_gib": 1.58,
     "projector_gib": 0.0,
     "status": "measured",
-    "note": "Inkling M1: Splash's own /status plan on this M1 Max at 131,072 tokens and 3 passes: target 19,557,188,096 bytes, draft 428,015,616, lane/prefill/decode/pipeline/overhead/staging/page/window buffers 1.69 GiB, INT8 KV 16,896 bytes per token (2.06 GiB at 128K); fixed runtime 21,626,634,752 bytes; measured Metal memory 19.56-19.76 GiB current, 19.77 GiB peak after the bring-up requests. Vision not loaded."
+    "note": "Inkling M1, Splash's own /status plan on this M1 Max at 131,072 tokens and 3 passes. Fixed runtime 21,626,634,752 bytes (20.14 GiB) = target 19,557,188,096 (18.21 GiB) + draft 428,015,616 (0.40 GiB) + five reserved buffers 1,641,431,040 (1.53 GiB: shared prefill, shared decode, pipeline, runtime overhead, state staging), exactly. buffers_gib (1.58) is those buffers plus what the dynamic budget also holds for one lane: lane state 48,431,104 and page/window tables 6,307,840 bytes (1,696,169,984 bytes in all). KV is INT8, 16,896 bytes per token (2.06 GiB at 128K). Measured Metal memory 19.56-19.76 GiB current, 19.77 GiB peak: below the fixed figure because the pipeline and overhead reserves are budget, not allocations. Vision not loaded."
   },
   "state_namespaces": {
     "none": "inkling2-mini-l3-none",
