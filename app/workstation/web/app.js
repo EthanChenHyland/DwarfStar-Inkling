@@ -524,7 +524,7 @@ function renderSettings() {
       <div class="row about-row">${PRODUCT_MARK}
         <div><b>DwarfStar Inkling</b> <span class="muted">${esc(S.version?.dsink || "")}</span>
           <div class="small muted">Local inference on Apple Silicon: one model (Inkling 2 Mini) on a pinned Splash runtime (${esc(S.version?.runtime || "…")})${S.version?.revision ? `, build ${esc(S.version.revision)}` : ""}.</div>
-          <div class="small faint">MIT License · <a href="https://github.com/EthanChenHyland/DwarfStar Inkling" rel="noopener">github.com/EthanChenHyland/DwarfStar Inkling</a></div></div></div>
+          <div class="small faint">MIT License · <a href="https://github.com/EthanChenHyland/DwarfStar-Inkling" rel="noopener">github.com/EthanChenHyland/DwarfStar-Inkling</a></div></div></div>
     </div>
     <div class="panel section"><h2>Data</h2>
       ${roots ? `<dl class="kv">${roots.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono small">${esc(v)}</dd>`).join("")}</dl>` : `<span class="muted">Loading…</span>`}

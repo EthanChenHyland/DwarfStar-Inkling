@@ -124,7 +124,7 @@ def import_from(source: Path, target: Path | None = None) -> dict:
         raise RuntimeError("the source changed during the import; the partial copy is left for inspection")
     if copied != before:
         raise RuntimeError("the copy differs from the source; the partial copy is left for inspection")
-    copied.pop(PROVENANCE, None)  # a source that is itself a Inkling copy carries its own record; this import writes a new one
+    copied.pop(PROVENANCE, None)  # a source that is itself an Inkling copy carries its own record; this import writes a new one
     record = {
         "schema": 1, "product": "dwarfstar-inkling", "package": PACKAGE, "version": VERSION,
         "source": str(source), "imported_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -192,7 +192,7 @@ def report() -> dict:
 
 def acquire(yes: bool = False, target: Path | None = None, bun: Path | None = None) -> dict:
     """Reproduce the pinned tree on a Mac that has no usable source: `bun install --frozen-lockfile` of acp/omp-lock in
-    a Inkling cache folder, with Bun's install cache and HOME inside Inkling's cache too (never ~/.bun/install/*), then check the
+    an Inkling cache folder, with Bun's install cache and HOME inside Inkling's cache too (never ~/.bun/install/*), then check the
     result against the pin before importing it. Nothing is imported unless it matches; an existing copy is never
     replaced. The work folder is recreatable and is removed after a successful import."""
     target = paths.require_isolated(Path(target or paths.AGENT_RUNTIME), "The agent runtime target")

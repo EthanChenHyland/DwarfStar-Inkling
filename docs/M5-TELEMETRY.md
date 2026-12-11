@@ -20,3 +20,12 @@ Layer A only: stock Splash 1.7.7-m1's own `/status` and each response's `timings
 * **Removed fields:** Q4's PLE (streamed-table) fields don't exist for Inkling and are reported as `none`.
 * **Not available without an engine patch:** expert routing, shared-expert and per-stage timing. Per-loop-pass timing
   is also not available.
+
+## Exception: the opt-in wire dump
+
+`DSINK_WIRE_DUMP_DIR` is a validation aid, used by `scripts/validate/m2_agent.py`. When that environment variable names
+a folder, the agent transport writes each complete request body and its response stream there, with mode 0600. Those
+files contain prompts, replies and tool arguments.
+
+It is off unless set. Setup, the Workstation and the Zed entry never set it (the Zed entry's `env` is empty). Delete the
+folder after use.

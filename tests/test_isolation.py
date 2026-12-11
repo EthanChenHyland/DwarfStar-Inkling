@@ -200,7 +200,7 @@ class ProcessGuardTests(unittest.TestCase):
 
     @unittest.skipUnless(HAVE_PRODUCTION, "production DwarfStar checkout not present")
     def test_production_already_refuses_while_q4s_server_runs(self):
-        """Production's unmodified scan (its own code, read-only) detects a Inkling Splash server and blocks its start."""
+        """Production's unmodified scan (its own code, read-only) detects an Inkling Splash server and blocks its start."""
         code = ("import json\nfrom dwarfstar import runtime_control as rc\n"
                 "class R:\n    stdout = %r\n" % ("1 /sbin/launchd\n" + self.inkling_line + "\n") +
                 "rc.run = lambda argv: R\n"
@@ -372,7 +372,7 @@ class BackupTests(unittest.TestCase):
             result = production_process(code, folder / "production")
             self.assertEqual(result.returncode, 0, result.stderr)
             value = json.loads(result.stdout)
-            self.assertIsNotNone(value["refused"], "production must refuse a Inkling backup")
+            self.assertIsNotNone(value["refused"], "production must refuse an Inkling backup")
             with self.assertRaisesRegex(ValueError, "production DwarfStar backup"):
                 backup.read(Path(value["made"]))
 

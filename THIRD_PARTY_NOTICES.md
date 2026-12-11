@@ -19,7 +19,7 @@ licence texts govern.
 
 ## Model weights
 
-No model weights are in this repository, in a Inkling backup or in a release. `bin/dsink model acquire` downloads them from
+No model weights are in this repository, in an Inkling backup or in a release. `bin/dsink model acquire` downloads them from
 the publishers' own Hugging Face repositories at pinned revisions and verifies every file.
 
 | Model | Pinned revision | Licence | Notes |

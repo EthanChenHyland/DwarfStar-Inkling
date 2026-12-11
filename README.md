@@ -27,7 +27,7 @@ reports each capability, and [docs/known-limitations.json](docs/known-limitation
 ## Install
 
 ```bash
-git clone <this repository> ~/Developer/DwarfStar-Inkling && cd ~/Developer/DwarfStar-Inkling
+git clone https://github.com/EthanChenHyland/DwarfStar-Inkling.git ~/Developer/DwarfStar-Inkling && cd ~/Developer/DwarfStar-Inkling
 bin/dsink setup --dry-run              # what setup would do; it never downloads
 bin/dsink runtime acquire --yes        # Inkling's own Splash 1.7.7-m1 (packaged release, 0.4 GB installed)
 bin/dsink model acquire --yes          # the pinned target and draft (20.5 GB; resumable, hash-verified)

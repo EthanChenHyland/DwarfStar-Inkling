@@ -95,6 +95,20 @@ class BackupRestoreTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertTrue((self.data / "chats" / other["id"] / "chat.json").is_file())  # merge never deletes
 
+    def test_restore_never_writes_through_a_symbolic_link(self):
+        workspace = self.data / "chats" / self.chat_id / "workspace"
+        (workspace / "sub").mkdir()
+        (workspace / "sub" / "notes.txt").write_text("in the workspace\n")
+        archive = self.make()
+        outside = Path(self.folder.name) / "outside"
+        outside.mkdir()
+        (workspace / "sub" / "notes.txt").unlink()
+        (workspace / "sub").rmdir()
+        (workspace / "sub").symlink_to(outside)  # an agent may make a link like this inside its workspace
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            backup.restore(archive, data=self.data, check_service=False)
+        self.assertEqual(list(outside.iterdir()), [])
+
     def test_local_configuration_is_never_overwritten(self):
         archive = self.make()
         (self.code / "config" / "local.json").write_text('{"changed": true}')

@@ -1,6 +1,6 @@
 # Releasing DwarfStar Inkling
 
-How a Inkling release is defined, checked, sealed and tagged; what is committed and what is acquired; what a user backup
+How an Inkling release is defined, checked, sealed and tagged; what is committed and what is acquired; what a user backup
 holds. Inkling has not been released; this procedure is inherited from DwarfStar Q4 and will be revisited at Inkling's first release.
 
 ## Versions and tags
@@ -9,7 +9,7 @@ holds. Inkling has not been released; this procedure is inherited from DwarfStar
   independent of DwarfStar's and never compared with it.
 * A release is an **annotated** tag `v<version>` on `main`. A tag is never moved or recreated: a fix after a release is
   a new patch version.
-* `dwarfstar-v1.1.1` is the provenance tag (the ancestor commit), not a Inkling release.
+* `dwarfstar-v1.1.1` is the provenance tag (the ancestor commit), not an Inkling release.
 * Inkling has no remote yet: tags are local. Publishing (a remote, a hosted release page) is an operator decision made
   outside the agent; Inkling's agent refuses `git push` in every approval mode, including for Inkling's own repository, and the
   release never weakens that.
@@ -101,7 +101,7 @@ documentation links; data migrations; the seal; canonical roots.
 
 * the archive is refused unless it names this product (kind **and** product), its format is known, its schemas are not
   newer, every file matches the manifest's size and SHA-256, every name is relative without `..`, and every name is
-  something a Inkling backup holds (a chat record or workspace file, the state and folder files, `code/config/local.json`,
+  something an Inkling backup holds (a chat record or workspace file, the state and folder files, `code/config/local.json`,
   `catalog/*`); anything else, such as another file under `code/`, refuses the whole archive;
 * the current state is backed up first (`<data>/backups/pre-restore/`);
 * every file is staged and checked, then moved into place all-or-nothing: if any move fails, the files already moved

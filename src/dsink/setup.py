@@ -13,7 +13,7 @@ checkout's own links (acp/vendor/omp, agent-tools/state, agent-tools/cache) on e
 What it never does: touch production DwarfStar (its checkout, roots, app, runtime, data or the global agent install
 it patched); write the real Zed settings (only `dsink zed --apply` does); download a model, a runtime, the agent or
 anything else (each has its own explicit, verified `acquire` command); run Splash's global installer. A missing model or runtime is reported as expected and not installed.
-Every path it writes is a Inkling path, checked against production's roots. Running it twice changes nothing the second time.
+Every path it writes is an Inkling path, checked against production's roots. Running it twice changes nothing the second time.
 """
 from __future__ import annotations
 

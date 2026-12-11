@@ -6,7 +6,7 @@ The editor therefore gets one explicit external-agent entry per profile, all lau
 Isolation from production DwarfStar, which shares Zed's one settings file:
 
 * Every Inkling entry is named ``"Inkling · <profile label>"`` (identity.ZED_PREFIX). Production DwarfStar's generator replaces
-  only entries whose names start with ``"DwarfStar "``, so it never matches a Inkling entry.
+  only entries whose names start with ``"DwarfStar "``, so it never matches an Inkling entry.
 * This generator replaces only ``"Inkling · "`` entries and refuses to run if its prefix could ever match a production name,
   so it never removes a ``"DwarfStar "`` entry (or anything else).
 * The real Zed settings are written only by an explicit ``dsink zed --apply`` (enabled in M3.5, after the entry was

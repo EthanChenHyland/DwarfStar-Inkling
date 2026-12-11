@@ -235,6 +235,21 @@ def _destination(name: str, data: Path) -> Path | None:
     return data / name
 
 
+def _through_link(target: Path, root: Path) -> bool:
+    """Whether writing `target` would pass through a symbolic link at or below `root` (an agent can create links in a
+    chat workspace; a crafted backup must not use one to write outside the data root)."""
+    try:
+        relative = target.relative_to(root)
+    except ValueError:
+        return True
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
 def plan(backup: Path, data: Path | None = None) -> dict:
     data = data or paths.DATA
     manifest, files = read(backup)
@@ -243,6 +258,8 @@ def plan(backup: Path, data: Path | None = None) -> dict:
         target = _destination(name, data)
         if target is None:
             continue
+        if _through_link(target, CODE if name == LOCAL_CONFIG else data):
+            raise ValueError(f"{name}: the destination passes through a symbolic link; nothing was restored")
         if name == LOCAL_CONFIG and target.is_file() and target.read_bytes() != blob:
             changes["skip"].append(name)  # never overwrite this checkout's local configuration
         elif not target.exists():
