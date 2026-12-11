@@ -173,3 +173,36 @@ within 1% on TTFT and added the 2,119-token probe.
   * vision (not loaded);
   * reasoning profiles;
   * the agent's inherited configuration rows (well-formed, unvalidated, agent deferred).
+
+## Integrity of the frozen products
+
+Neither frozen product was touched, by either comparison:
+* the session-start snapshot (08:52, before the repository existed) against 09:38 (`integrity-diff.txt`);
+* `frozen_integrity.py`'s pre-download baseline (09:11) against 09:37 (`frozen-final-diff.txt`).
+
+| Checked | Result |
+|---|---|
+| Production DwarfStar and DwarfStar Q4: git HEAD, branch, status and tags | identical |
+| Both installed apps (Info.plist and executable hashes) | identical |
+| Every file under both products' assets, data, cache and log roots (388,190 files) | 0 added, removed or changed |
+| Zed's settings file (15 entries: 7 `DwarfStar `, 8 `Q4 · `, no Inkling entry) | identical |
+| The global Bun/Oh My Pi install (24,757 entries) and `~/.bun/bin` | identical |
+| launchd | identical |
+
+* At no point during M1 did a DwarfStar or Q4 heavyweight runtime run, so none was stopped or restarted.
+* At the end no Inkling runtime was running and ports 8230, 8231, 8238 and 8239 were closed.
+
+## Deferred (not M1)
+
+| Item | Reason |
+|---|---|
+| The coding agent (Inkling's own Oh My Pi copy) and tool calls | not installed or validated |
+| Zed entries | `Inkling · ` reserved, real settings never written |
+| Workstation chat validation | not done |
+| Vision | in the checkpoint, not loaded |
+| Reasoning profiles | not compared |
+| Telemetry | Q4's runtime cards are not validated for Inkling |
+| Backup/restore validation | not done |
+| Long-context study | 128K configured, quality untested; 1M not tried |
+| Loop research | separate checkpoint and runtime lane; port 8231 reserved |
+| Release, public repository | not done |
