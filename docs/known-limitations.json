@@ -1,0 +1,114 @@
+[
+  {
+    "id": "validation-scope",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Validated through the 0.1.0 release checks: text generation, tokenizer and chat-template fidelity, tool calls, real agent sessions (Q4's Oh My Pi copy, sandboxed) with session persistence, Workstation chats, Zed, still-image vision, four reasoning profiles, 128K context with prefix reuse, the repetition guard, backup and restore, and Layer A telemetry. One supported machine class: Apple Silicon with 64 GiB unified memory (measured on an M1 Max). Smaller memory, other Macs and other operating systems are not validated."
+  },
+  {
+    "id": "draft-required",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 loads RadixArk/Qwen4-35B-A3B-Dflash2 (Apache-2.0) at revision 162f0a5 and fetches it only from that repository. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
+  },
+  {
+    "id": "vision-scope",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Vision is validated for still images (PNG, JPEG, WebP, GIF) only: Splash reads them as base64 data URLs, resized within 4,194,304 pixels, costing (H/32)*(W/32)+2 tokens each. Video, PDFs as images, many-image requests, image-heavy long contexts and image speed are not validated. Splash does not report image preprocessing time on its own; it is part of prefill."
+  },
+  {
+    "id": "telemetry-layer-a-only",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Advanced telemetry reports what stock Splash 1.7.7-m1 exposes (Layer A): throughput, TTFT, prefix reuse, DFlash2 drafted/accepted and tokens per cycle, memory, KV, the PLE row store, vision encodes, and one numbers-only receipt per agent request. Router and expert selections, the shared-expert gate and per-stage (Gated DeltaNet, sparse attention, MoE) timing need an engine patch and are shown as not reported, never estimated. Direct API calls to port 8130 appear in the live snapshots but have no per-request receipt."
+  },
+  {
+    "id": "tokenizer-compat",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Measured in M3: Splash's generation path produces exactly the token IDs of Qwen's official reference encoder (Qwen/Qwen4-35B-A3B @ 849378c) on 12 cases, and quotes control-looking text such as a typed '<think>' so it stays text. Splash's raw /tokenize endpoint does not quote; it is a debugging aid, not the generation path."
+  },
+  {
+    "id": "prefix-reuse-pages",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Splash resumes Qwen4's recurrent state only at whole 32-token pages, so a follow-up re-reads up to 31 tokens (plus the reply's stop token). When the agent elides an old tool result from its history, the next request re-reads everything after that point (measured in M3: 4,832 of 6,810 tokens reused). Correct behavior, not a defect."
+  },
+  {
+    "id": "long-context-cold-prefill",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Q4 serves 131,072 tokens. Splash and Qwen4 handle up to 1,048,576 (M6: correct at 996,783 tokens, peak 31.7 GiB), but a cold prefill takes about 4 min at 128K, 9 min at 256K, 21 min at 512K and 45 min at 1M, so larger contexts are not offered. Follow-up turns reuse the cached prefix and answer in under a second."
+  },
+  {
+    "id": "prefix-cache-growth",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Splash keeps each conversation's KV pages and recurrent states as a reusable prefix cache, so device memory grows with use while requests keep coming (M6: 21.5 GiB at ready, 31.8 GiB after a day of agent sessions), bounded by Splash's memory governor (50.8 GiB) with leaf-first reclaim. Ten minutes after the last request Splash releases the weights and cached states (M7: 21.96 GiB to 1.83 GiB, about 20 GiB back to macOS), and the next request restores them in about 5.5 s and re-prefills the conversation after its shared prefix. Deleting a chat does not tell Splash anything; Splash has no per-conversation release. Not a leak."
+  },
+  {
+    "id": "runaway-reasoning",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Qwen4 occasionally falls into a reasoning loop (M6-M7: four in about 35 agent sessions, at LOW and XHIGH). Exact cycles are cut by Oh My Pi's own guard and re-sampled; paraphrasing loops are stopped by Q4's repetition guard (M7), which continues the agent once and records the stop. Each agent request is limited to 32,768 output tokens with its reasoning closed at 24,576, so a loop that evades both guards costs minutes, not the old 65,536-token ceiling. A slow, recycling deliberation that stays above the guard's threshold still runs until it ends on its own."
+  },
+  {
+    "id": "agent-network-open",
+    "models": [
+      "qwen4"
+    ],
+    "text": "The agent's shell may make outbound network connections in every approval mode (a deliberate decision, M10: package installs and documentation fetches work). In Workspace Auto and Ask the sandbox also denies writes outside the workspace and Q4's roots and every production DwarfStar port; Full Auto has no sandbox. git push is refused in every mode."
+  },
+  {
+    "id": "full-auto-scope",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Approval modes decide what the agent can reach. Workspace Auto (the default): the shell runs in a macOS Seatbelt sandbox and the file tools stay inside the chat's workspace; writes elsewhere, credential and keychain paths, production DwarfStar's ports and computer use are refused, and shell commands it cannot classify as safe need approval. Ask: every tool call needs approval. Full Auto: no sandbox and no prompts; the agent acts as your macOS user, with the shell and file tools anywhere on disk (production DwarfStar included), the network, browser automation and, if KimiCU is installed and granted Accessibility and Screen Recording, computer use of the screen, mouse and keyboard. In every mode git push and git-configuration tampering are refused. Full Auto needs an explicit confirmation to enter and stays set until changed."
+  },
+  {
+    "id": "agent-state-in-workspace",
+    "models": [
+      "qwen4"
+    ],
+    "text": "The agent keeps its session state inside each workspace (.omp-dsq4-<profile>-agent and .dsq4-<profile>-{tmp,root}), so a workspace folder holds Q4 state files; add them to the project's .gitignore if the workspace is a repository. Deleting a workspace deletes its agent sessions."
+  },
+  {
+    "id": "whole-file-newline",
+    "models": [
+      "qwen4"
+    ],
+    "text": "The agent edits with replace by default. When it rewrites a whole existing file, Q4 restores the file's original trailing line breaks (M12); a new file is written exactly as the model produced it."
+  },
+  {
+    "id": "local-only-release",
+    "models": [
+      "qwen4"
+    ],
+    "text": "DwarfStar Q4 has no remote repository yet: releases are local annotated tags, installs start from a local checkout, and the agent's git push denial applies to Q4's own repository as to any other. Publishing is an operator decision outside the agent."
+  },
+  {
+    "id": "computer-use-optional",
+    "models": [
+      "qwen4"
+    ],
+    "text": "If KimiCU.app is installed in /Applications, the agent gets its local computer-use tools in Full Auto (Workspace Auto and Ask refuse them). It shares the one screen with any other agent using computer use, including production DwarfStar's; do not run both at once."
+  },
+  {
+    "id": "abliterated-model",
+    "models": [
+      "qwen4-abliterated"
+    ],
+    "text": "Qwen4-35B-A3B Abliterated (M17) is SC117's abliteration of Unsloth's UD-Q4_K_XL GGUF: the model's refusal direction is removed, so it does not decline requests, including harmful or destructive ones, and with Full Auto its tool use runs without a sandbox or approval. Its publisher reports refusals falling from 99% to 10% and a small distribution change (KLD 0.037, 92% same top token) against the official quant; Q4 did not re-measure either. It serves through Splash's GGUF path with the same DFlash2 draft (trained on the unmodified model): M17 measured prefill about 8% slower than the MLX model (628 against 687 tok/s at 8K), 38% draft acceptance in an agent session, and context only to 32K. Its validation reaches 32K of context; longer contexts are served but not validated. Images pasted into Zed were validated in 0.2.1. Only one model is loaded at a time; switching takes about 12 s, and a failed switch leaves the previous model running (or restarts it once)."
+  }
+]

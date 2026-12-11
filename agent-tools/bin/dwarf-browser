@@ -1,0 +1,4 @@
+#!/bin/sh
+# Resolve this script through symlinks, then run the tool beside it with the Node on PATH.
+here="$(cd "$(dirname "$0")" && pwd -P)"
+exec node "$here/browser.mjs" "$@"

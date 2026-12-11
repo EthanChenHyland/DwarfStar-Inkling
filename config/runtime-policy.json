@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "version": "q4.0.1",
+  "description": "DwarfStar Q4's runtime policy (one model: Qwen4-35B-A3B). A model file may override a model_defaults key only with a reason in its override_reasons; repeating a default is rejected. Nothing here is validated until Q4 measures it (M2-M4).",
+  "model_defaults": {
+    "runtime": "splash-m1-1.7.7-m1",
+    "context": 131072,
+    "max_output": 65536,
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0
+    },
+    "cache": {
+      "k_cache_dtype": "INT8",
+      "v_cache_dtype": "INT8",
+      "kv_bytes_per_token": 11040,
+      "kv_bytes_per_token_source": "Phase 0 estimate: 10 full-attention layers x 1104 B (production's INT8 per-layer figure); replaced by Splash's /status plan at M4",
+      "policy": "Splash-m1's INT8 KV cache with prefix reuse; long requests' KV spills to a transient per-process SSD cache"
+    },
+    "capabilities": [],
+    "agent": {
+      "policy": "inherited from DwarfStar 1.1.1; unvalidated on Qwen4",
+      "prompt": "prompts/agent-system-prompt.md",
+      "prompt_mode": "template",
+      "features": {
+        "recovery_enabled": false,
+        "tool_result_hygiene_enabled": false,
+        "finish_nudge_enabled": false
+      },
+      "output": {
+        "max_tokens": 32768,
+        "thinking_token_budget": 24576,
+        "why": "M7: the largest successful agent request in M2-M6 produced 17,071 tokens (HIGH) and no other exceeded 10,741, while M6's runaway LOW request ran to the old 65,536 ceiling. 32,768 per request leaves 1.9x headroom over the largest real one. Splash closes the reasoning at 24,576 tokens (its own thinking_token_budget), leaving at least 8,192 tokens for the answer or tool call. Agent requests only: the model's 128K context and its 65,536-token API ceiling are unchanged."
+      },
+      "edit_mode": "replace",
+      "edit_mode_why": "M7 corrected A/B (each run's edit calls prove its tool): on the same LOW tasks from fresh workspaces, replace had 0 of 14 edits rejected, hashline 5 of 17 (10 of 51 across every M7 hashline run, 16 of 51 in M3-M6), all format errors. Every run passed its tests, changed only task files and kept every file compiling; time and reasoning varied with the model's deliberation, not the edit tool. Pinned for every profile through PI_EDIT_VARIANT.",
+      "history_policy": "stable",
+      "history_policy_why": "M10 trace (same 8-turn LOW session, wire-level): OMP's per-turn superseded-read pass rewrote older read results in place to a 41-character placeholder, saving about 200-330 tokens each but forcing Splash back to an earlier saved state: 4,000-15,000 tokens re-prefilled, TTFT 5.9-24.0 s, 3-5 times a session, prefix reuse 86.5-86.9%. With compaction.supersedeReads and compaction.dropUseless off (both documented OMP settings), two sessions had no rewrites, 97.0% and 98.1% reuse, worst TTFT 3.7-6.5 s (first reads), equal correctness; compaction and OMP's cache-guarded age pruning still bound the context.",
+      "repetition_guard": {
+        "enabled": true,
+        "shingle_words": 12,
+        "window_words": 2000,
+        "check_every_words": 250,
+        "reasoning": {"min_words": 3000, "max_distinct_ratio": 0.35, "sustain_checks": 4},
+        "content": {"min_words": 3000, "max_distinct_ratio": 0.2, "sustain_checks": 6},
+        "why": "M7: share of distinct 12-word shingles in the last 2,000 words of one channel. Real reasoning in M6 stayed at 0.98-0.99; the runaway request sat at 0.16 for 35,000 words. Reasoning trips at 0.35 held for four checks (1,000 words); visible text, which may legitimately repeat, at 0.20 held for six (1,500 words). Tool-call arguments are never inspected and a tool call disarms the guard."
+      }
+    },
+    "planned_capabilities": [
+      "acp",
+      "full_auto",
+      "native_tool_calls",
+      "workspace",
+      "shell",
+      "browser",
+      "compaction",
+      "recovery",
+      "chats"
+    ],
+    "capability_status": {
+      "text_generation": "validated (M3): prompt tokens identical to Qwen's official reference encoder on 12 cases; greedy output repeatable with --verify-rows all; real two-turn coding task completed",
+      "reasoning": "validated (M5): profiles OFF, LOW, HIGH and XHIGH (the efforts Qwen4's template distinguishes); same model, draft, runtime, 128K context, vision and tools; each correct on direct, tool, image and agent tasks; LOW is the default",
+      "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
+      "vision": "validated (M4): Splash loads the installed BF16 tower (no --language-only); text, spatial and code-screenshot images answered correctly; images cost (H/32)*(W/32)+2 tokens",
+      "vision_workstation": "validated (M4): attach or paste PNG, JPEG, WebP or GIF; images kept in the chat's own Q4 folder; answered correctly and resumed after a service restart",
+      "vision_agent": "validated (M4): native ACP image blocks and the read tool on workspace images, through Q4's Oh My Pi copy",
+      "vision_zed": "validated (M4): an image pasted into a 'Q4 · ' thread in Zed 1.22 reached Qwen4 as a native ACP image and was read correctly; the session stayed in the workspace's .omp-dsq4-* folder",
+      "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
+      "context": "131072 served (default); measured in M6: correct to 996,783 tokens on a measurement-only launch (peak 31.7 GiB, no SSD spill), cold prefill 687 tok/s at 8K falling to 367 tok/s at 1M (TTFT 4 min at 128K, 9 min at 256K, 21 min at 512K, 45 min at 1M); follow-ups reuse the prefix (0.2-0.3 s). Larger contexts are not offered",
+      "telemetry": "validated (M13): Layer A from stock Splash, no engine patch: live 5 Hz /status snapshots while a window watches (phase, now/lifetime prefill and decode rates, TTFT, prefix reuse, DFlash2 acceptance, Metal and process memory, KV, PLE row store, vision encodes) and one numbers-only receipt per agent request (TTFT, rates, cached tokens, proposed/accepted, verify cycles, tokens per cycle); overhead within noise; routing, shared-expert and per-stage timing deferred (need an engine patch)",
+      "agent_output": "M7: each agent request may produce up to 32,768 tokens, its reasoning closed by Splash at 24,576; a repetition guard in Q4's agent transport stops a response whose reasoning or reply repeats itself, records it, and lets the agent continue once. Direct API requests keep the model's 65,536-token ceiling",
+      "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
+    }
+  },
+  "runtime": {
+    "binding": "127.0.0.1 only; model port 8130",
+    "engine": "Splash-m1 1.7.7-m1 (paperniuk/splash @ cfffd2a), packaged and stock: published engine and metallib hashes verified at install",
+    "weights": "MLX 4-bit directory; routed experts resident; the n-gram table streamed from the SSD (198 MiB row cache)",
+    "gpu_offload": "full Metal offload (to be measured)",
+    "speculative": "RadixArk/Qwen4-35B-A3B-Dflash2 (required by Splash); every drafted token verified by the target",
+    "vision": "the BF16 tower in the target directory, loaded resident (0.84 GiB); images arrive as base64 data URLs only, resized to multiples of 32 px within 4,194,304 pixels",
+    "batch": "one model at a time",
+    "telemetry": "M13: dsq4.inference/1 from the runtime's own /status (read at 5 Hz only while a Workstation window watches) and the responses' own timings, usage and metrics; numbers only, never recorded; no engine patch",
+    "logging": "one server log per start in <logs>/<model>/ (newest 10 kept); lifecycle journal <logs>/lifecycle.jsonl"
+  },
+  "lifecycle": {
+    "models_running_at_once": 1,
+    "startup_timeout_s": 600,
+    "stop_timeout_s": 60,
+    "port_close_timeout_s": 90,
+    "health_attempts_after_start": 3,
+    "reasoning_change": "same model: no restart; the effort is carried per request by the agent's provider file",
+    "ownership": "the controller records pid, process birth and argv hash; it signals only that exact process"
+  },
+  "memory": {
+    "formula": "planned = resident model (target weights + draft) + KV cache at the configured context + runtime buffers + vision projector; required = planned + system reserve",
+    "system_reserve_gib": 1.5,
+    "metal_working_set": "the GPU's recommendedMaxWorkingSetSize, read from Metal on this machine; a model whose plan exceeds it fails at depth even when unified memory is free",
+    "metal_working_set_reference_gib": 51.84,
+    "switching": "a switch checks the destination first (configuration, regenerated when stale; pinned runtime; verified files; memory, counting the running model's planned memory as freed) and stops the running model only if those pass; a start that still fails restores the previous model once"
+  }
+}
