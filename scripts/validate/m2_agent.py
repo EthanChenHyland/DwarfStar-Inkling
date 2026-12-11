@@ -32,7 +32,9 @@ from acp_client import run_session  # noqa: E402
 from dsink import approval_policy, paths  # noqa: E402
 from dsink.identity import Production, Q4  # noqa: E402
 
-PROFILE = "inkling2-mini-high"
+import target  # noqa: E402
+
+PROFILE = target.PROFILE
 LAUNCHER = ["bin/dsink-acp", "--profile", PROFILE]
 WORKSPACE_FLAG = True  # the Zed contract (scripts/validate/zed_contract.py) launches without it, as Zed does
 CALC = '''def add(a, b):

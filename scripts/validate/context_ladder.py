@@ -10,8 +10,12 @@ import random
 import sys
 import time
 import urllib.request
+from pathlib import Path
 
-URL = "http://127.0.0.1:8230"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import target as model_under_test  # noqa: E402
+
+URL = model_under_test.BASE
 SUBJECTS = "the archivist the harbour master the surveyor the glassblower the cartographer the beekeeper the clockmaker the ferryman the weaver the astronomer".split(" the ")
 VERBS = ["catalogued", "repaired", "measured", "painted", "described", "counted", "examined", "polished", "recorded", "traded"]
 OBJECTS = ["a brass compass", "seven lanterns", "the north wall", "an old ledger", "the river stones", "a cedar chest", "the tide tables",
@@ -46,7 +50,7 @@ def status():
 
 
 def ask(doc, question, max_tokens=1536):
-    body = {"model": "inkling-2-mini", "temperature": 0, "reasoning_effort": "high", "max_tokens": max_tokens,
+    body = {"model": model_under_test.SERVED, "temperature": 0, "reasoning_effort": "high", "max_tokens": max_tokens,
             "messages": [{"role": "user", "content": "Read this log carefully.\n\n" + doc + "\n\n" + question}]}
     before = status()
     v, seconds = post(body)

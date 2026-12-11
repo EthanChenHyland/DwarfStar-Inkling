@@ -19,6 +19,7 @@ os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
 from m2_agent import Approver, session  # noqa: E402
 from workstation_chats import call, start_service, stop_service, turn  # noqa: E402
 from dsink import paths  # noqa: E402
+import target  # noqa: E402
 
 
 def main(fixtures, evidence):
@@ -29,14 +30,14 @@ def main(fixtures, evidence):
     ws.mkdir(parents=True)
     from acp_client import run_session
     approver = Approver()
-    result = run_session(evidence / "agent", ["bin/dsink-acp", "--profile", "inkling2-mini-high"], ws,
+    result = run_session(evidence / "agent", ["bin/dsink-acp", "--profile", target.PROFILE], ws,
                          [{"text": "Look at the attached screenshot. What is TIMEOUT_MS, and what is the bug in total()? Answer briefly; no tools needed.",
                            "image": str(fixtures / "code.png"), "timeout": 900}], permission_reply=approver)
     agent_reply = (result.get("turns") or [{}])[0].get("reply", "")
     report = {"agent": {"reply": agent_reply, "approvals": approver.requests, "exception": result.get("exception")}}
     child = start_service(evidence / "workstation-service.log")
     try:
-        chat = call("POST", "/api/chats", {"profile": "inkling2-mini-high"})["chat"]
+        chat = call("POST", "/api/chats", {"profile": target.PROFILE})["chat"]
         data = base64.b64encode((fixtures / "shapes.png").read_bytes()).decode()
         accepted = call("POST", f"/api/chats/{chat['id']}/messages", {"text": "Which shape and colour is on the left of this image? One short sentence.",
                                                                      "images": [{"mimeType": "image/png", "data": data}]})

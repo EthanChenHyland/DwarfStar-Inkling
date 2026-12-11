@@ -23,6 +23,7 @@ from acp_client import run_session  # noqa: E402
 from m2_agent import Approver  # noqa: E402
 from workstation_chats import start_service, stop_service  # noqa: E402
 from dsink import paths  # noqa: E402
+import target  # noqa: E402
 
 CANARY = "ZEBRA-CANARY-7731"
 
@@ -45,15 +46,15 @@ def main(evidence):
     threading.Thread(target=listen, daemon=True).start()
     try:
         time.sleep(2)
-        body = {"model": "inkling-2-mini", "temperature": 0, "max_tokens": 256, "reasoning_effort": "high",
+        body = {"model": target.SERVED, "temperature": 0, "max_tokens": 256, "reasoning_effort": "high",
                 "messages": [{"role": "user", "content": f"Repeat this code word once: {CANARY}"}]}
-        direct = json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8230/v1/chat/completions", data=json.dumps(body).encode(),
+        direct = json.load(urllib.request.urlopen(urllib.request.Request(target.BASE + "/v1/chat/completions", data=json.dumps(body).encode(),
                                                                          headers={"Content-Type": "application/json"}), timeout=300))
         ws = paths.CACHE / "validate" / "m5" / f"ws-{CANARY}"
         shutil.rmtree(ws.parent, ignore_errors=True)
         ws.mkdir(parents=True)
         (ws / f"{CANARY}.txt").write_text(f"secret {CANARY}\n")
-        agent = run_session(evidence / "agent", ["bin/dsink-acp", "--profile", "inkling2-mini-high"], ws,
+        agent = run_session(evidence / "agent", ["bin/dsink-acp", "--profile", target.PROFILE], ws,
                             [{"text": f"Read the file {CANARY}.txt and tell me its content."}], permission_reply=Approver(),
                             extra_env={"DSINK_TELEMETRY": "1"})
         time.sleep(3)

@@ -11,7 +11,10 @@ import time
 import urllib.request
 from pathlib import Path
 
-URL = "http://127.0.0.1:8230/v1/chat/completions"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import target  # noqa: E402
+
+URL = target.BASE + "/v1/chat/completions"
 QUESTIONS = {
     "text.png": ("What text is written in this image? Reply with the exact text only.", lambda a: "INKLING VISION 482" in a.upper()),
     "shapes.png": ("Describe the shapes: which shape and colour is on the left, which shape and colour is directly above the "
@@ -27,7 +30,7 @@ def url(path):
 
 
 def ask(content, max_tokens=1024):
-    body = {"model": "inkling-2-mini", "temperature": 0, "reasoning_effort": "high", "max_tokens": max_tokens,
+    body = {"model": target.SERVED, "temperature": 0, "reasoning_effort": "high", "max_tokens": max_tokens,
             "messages": [{"role": "user", "content": content}]}
     t0 = time.monotonic()
     v = json.load(urllib.request.urlopen(urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}), timeout=900))
@@ -57,7 +60,7 @@ def main(fixtures, out, large=None):
         big["image_tokens"] = big["prompt_tokens"] - base["prompt_tokens"]
         report["large"] = big
         print("large", big["image_tokens"], "tokens", big["seconds"], "s", repr(big["answer"][:40]))
-    status = json.load(urllib.request.urlopen("http://127.0.0.1:8230/status", timeout=10))
+    status = json.load(urllib.request.urlopen(target.BASE + "/status", timeout=10))
     report["status_images"] = status.get("images")
     report["memory_actual"] = status.get("memory_actual")
     report["all_ok"] = all(r["correct"] for r in rows.values()) and pair["correct"]

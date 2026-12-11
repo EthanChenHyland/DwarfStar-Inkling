@@ -29,7 +29,9 @@ os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
 from workstation_chats import call, start_service, stop_service, turn  # noqa: E402
 from dsink import paths  # noqa: E402
 
-PROFILE = "inkling2-mini-high"
+import target  # noqa: E402
+
+PROFILE = target.PROFILE
 
 
 def refused(method, path, body=None):
@@ -53,7 +55,7 @@ def foreign_host():
 
 
 def splash_pid():
-    out = subprocess.run(["/usr/sbin/lsof", "-t", "-nP", "-iTCP:8230", "-sTCP:LISTEN"], capture_output=True, text=True).stdout.split()
+    out = subprocess.run(["/usr/sbin/lsof", "-t", "-nP", f"-iTCP:{target.PORT}", "-sTCP:LISTEN"], capture_output=True, text=True).stdout.split()
     return int(out[0]) if out else None
 
 

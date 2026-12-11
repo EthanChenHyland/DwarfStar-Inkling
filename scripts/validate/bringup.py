@@ -29,7 +29,7 @@ os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
 
 from dsink import acquire, catalog, identity, instance, paths, runtime_control  # noqa: E402
 
-MODEL = "inkling2-mini"
+MODEL = os.environ["DSINK_MODEL"]  # Inkling M8: any catalog model (default the official one)
 GIB = 1 << 30
 PROMPTS = [
     ("arithmetic", "What is 17 * 23? Reply with just the number.", lambda text: re.sub(r"[^\d]", "", text) == "391"),
@@ -143,10 +143,21 @@ def code_ok(text: str) -> tuple[bool, str]:
     if "is_prime" not in names:
         return False, f"no is_prime function ({names})"
     namespace: dict = {}
-    exec(compile(tree, "<model>", "exec"), {"__builtins__": {"range": range, "int": int, "abs": abs, "True": True, "False": False,
-                                                             "isinstance": isinstance, "round": round, "pow": pow, "len": len}}, namespace)
+    import math
+
+    def only_math(name, *args, **kwargs):  # a correct answer may `import math` (isqrt); nothing else is importable
+        if name != "math":
+            raise ImportError(f"{name} is not available to the checked code")
+        return math
+
+    namespace["__builtins__"] = {"range": range, "int": int, "abs": abs, "True": True, "False": False, "isinstance": isinstance,
+                                 "round": round, "pow": pow, "len": len, "__import__": only_math}
     expected = {n: n in {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 97} for n in (0, 1, 2, 3, 4, 5, 9, 11, 15, 17, 21, 23, 25, 29, 97, 100)}
-    wrong = {n: namespace["is_prime"](n) for n, want in expected.items() if namespace["is_prime"](n) != want}
+    try:  # one namespace, so a module-level import is visible inside the function
+        exec(compile(tree, "<model>", "exec"), namespace)
+        wrong = {n: namespace["is_prime"](n) for n, want in expected.items() if namespace["is_prime"](n) != want}
+    except Exception as error:  # the model's code failed: graded wrong, never a crash
+        return False, f"the code raised {error!r}"
     return not wrong, f"is_prime checked on {len(expected)} values; wrong: {wrong}"
 
 

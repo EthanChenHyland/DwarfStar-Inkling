@@ -1,4 +1,4 @@
-"""M4: Inkling's Zed entry, exercised through its exact launch contract: the `Inkling · ` entry read from the real Zed
+"""M4: an Inkling Zed entry (the one for DSINK_MODEL's profile), exercised through its exact launch contract: read from the real Zed
 settings file, its command and args spawned with the project folder as cwd (no --workspace, as Zed does), ACP over
 stdio. Runs the M2 coding (with restart and session/load), edit/write, git-push and an image turn. Zed's own UI is not
 driven by this script.
@@ -24,8 +24,11 @@ from dsink import paths  # noqa: E402
 def main(evidence):
     evidence = Path(evidence)
     settings = json.loads(Path(os.path.expanduser("~/.config/zed/settings.json")).read_text())
-    ours = {n: v for n, v in settings["agent_servers"].items() if n.startswith("Inkling · ")}
-    assert len(ours) == 1, ours
+    import target  # the model under test (DSINK_MODEL): its profile picks its own entry
+
+    ours = {n: v for n, v in settings["agent_servers"].items()
+            if n.startswith("Inkling · ") and v.get("args") == ["--profile", target.PROFILE]}
+    assert len(ours) == 1, f"one Inkling entry for {target.PROFILE}, found {list(ours)}; run `bin/dsink zed --apply`"
     name, entry = next(iter(ours.items()))
     m2_agent.LAUNCHER = [entry["command"], *entry["args"]]
     m2_agent.WORKSPACE_FLAG = False

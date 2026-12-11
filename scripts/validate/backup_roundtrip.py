@@ -24,6 +24,7 @@ os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
 
 from workstation_chats import call, start_service, stop_service, turn  # noqa: E402
 from dsink import backup, paths  # noqa: E402
+import target  # noqa: E402
 
 
 def tree(root: Path) -> dict:
@@ -54,7 +55,7 @@ def main(evidence):
     report, checks = {}, {}
     child = start_service(evidence / "backup-service.log")
     try:
-        chat = call("POST", "/api/chats", {"profile": "inkling2-mini-high"})["chat"]
+        chat = call("POST", "/api/chats", {"profile": target.PROFILE})["chat"]
         cid = chat["id"]
         data = base64.b64encode((CODE / "tests/fixtures/vision/shapes.png").read_bytes()).decode()
         call("POST", f"/api/chats/{cid}/messages", {"text": "Remember the code word PELICAN-58. Which shape is on the left of this image? One sentence.",

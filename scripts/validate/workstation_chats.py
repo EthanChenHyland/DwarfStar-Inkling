@@ -18,6 +18,9 @@ import urllib.request
 from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import target  # noqa: E402
+
 BASE = "http://127.0.0.1:8238"
 FIRST = "Create a file named greet.py with a function greet(name) that returns 'Hello, ' + name + '!', then run python3 -c \"import greet; print(greet.greet('Ada'))\" to show it works."
 SECOND = "Now add a function shout(name) to greet.py that returns greet(name).upper(), and run it once for 'Ada'."
@@ -84,7 +87,7 @@ def main(evidence: Path) -> int:
     try:
         state = call("GET", "/api/state")
         report["model_running"] = bool(state.get("running_models"))
-        chat = call("POST", "/api/chats", {"profile": "inkling2-mini-high"})["chat"]
+        chat = call("POST", "/api/chats", {"profile": target.PROFILE})["chat"]
         report["chat"] = {k: chat.get(k) for k in ("id", "profile", "model", "reasoning", "context")}
         report["first"] = turn(chat["id"], FIRST)
         report["second"] = turn(chat["id"], SECOND)
@@ -110,7 +113,7 @@ def main(evidence: Path) -> int:
         stop_service(child)
     third = report["third"]
     checks = {
-        "model running and chat created on the Inkling profile": report["model_running"] and report["chat"]["profile"] == "inkling2-mini-high",
+        "model running and chat created on the Inkling profile": report["model_running"] and report["chat"]["profile"] == target.PROFILE,
         "first turn answered with tools approved through the chat (Ask)": report["first"]["role"] == "assistant" and len(report["first"]["approvals"]) > 0,
         "bash never offered allow_always": all("allow_always" not in a["offered"] for a in report["first"]["approvals"] + report["second"]["approvals"]
                                                if a.get("kind") == "execute"),

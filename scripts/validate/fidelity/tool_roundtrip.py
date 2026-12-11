@@ -10,8 +10,12 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-BASE, MODEL = "http://127.0.0.1:8230", "inkling-2-mini"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import target  # noqa: E402
+
+BASE, MODEL = target.BASE, target.SERVED
 GET = {"type": "function", "function": {"name": "get_test_value", "description": "Return the test value stored under a name.",
                                         "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}}
 NOTE = {"type": "function", "function": {"name": "write_note", "description": "Store a note with a title and exact text.",
