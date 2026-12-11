@@ -9,8 +9,9 @@ the agent from the global install or from $PATH (dsink.paths.omp, dsink.paths.om
                                         --frozen-lockfile into Inkling's cache, Inkling-only Bun caches, no global install),
                                         check it against the pin, import it and apply Inkling's approval patch. Without
                                         --yes it prints the plan and changes nothing
-    dsink agent-runtime import [SOURCE]  copy the known-good tree (default: the global install, only read) into
-                                        <assets>/Tools/omp; refuses if the copy exists. Writes PROVENANCE.json with
+    dsink agent-runtime import SOURCE   copy a known-good tree the user names (only read) into <assets>/Tools/omp;
+                                        refuses if the copy exists, and refuses any source inside production DwarfStar
+                                        (the global install it patched) or DwarfStar Q4 (its own copy). Writes PROVENANCE.json with
                                         the source path and the SHA-256 of every file, before and after the copy
     dsink agent-runtime verify           re-hash the copy: every file must match the import except dist/cli.js,
                                         which must match Inkling's own patch record and the pinned patched hash
@@ -32,7 +33,6 @@ import time
 from pathlib import Path
 
 from dsink import paths
-from dsink.identity import real_home
 
 PROVENANCE = "PROVENANCE.json"
 PACKAGE = "@oh-my-pi/pi-coding-agent"
@@ -60,8 +60,16 @@ def pin_state(manifest: dict[str, str]) -> str:
         f"differs ({count} files, {digest[:12]}; pinned {expected['files_without_cli']}, {expected['tree_sha256_without_cli'][:12]})"
 
 
-def default_source() -> Path:
-    return real_home() / ".bun/install/global"
+def foreign_source(source: Path) -> str | None:
+    """Why ``source`` may not be imported, if it may not: anything inside a frozen product (the global install production
+    DwarfStar patched, DwarfStar Q4's own copy under ~/AI/DwarfStar-Q4/Tools/omp) is never Inkling's to copy. Inkling's
+    agent comes only from its own lockfile (`acquire`) or from a tree the user names outside both products."""
+    from dsink.identity import overlaps_frozen, owner_of
+
+    found = overlaps_frozen(source)
+    if found is not None:
+        return f"{source} is inside {owner_of(found)} ({found}); DwarfStar Inkling never copies another product's agent"
+    return None
 
 
 def tree_manifest(root: Path) -> dict[str, str]:
@@ -87,8 +95,13 @@ def manifest_digest(manifest: dict[str, str]) -> str:
     return hashlib.sha256("".join(f"{k}\t{v}\n" for k, v in sorted(manifest.items())).encode()).hexdigest()
 
 
-def import_from(source: Path | None = None, target: Path | None = None) -> dict:
-    source = Path(source or default_source())
+def import_from(source: Path, target: Path | None = None) -> dict:
+    if source is None:
+        raise ValueError("name the tree to import; Inkling's own agent normally comes from `bin/dsink agent-runtime acquire --yes`")
+    source = Path(source)
+    refused = foreign_source(source)
+    if refused:
+        raise ValueError(refused)
     target = paths.require_isolated(Path(target or paths.AGENT_RUNTIME), "The agent runtime target")
     if target.exists():
         raise FileExistsError(f"{target} exists; DwarfStar Inkling never overwrites its agent runtime (move it away to re-import)")
@@ -231,7 +244,7 @@ def main(argv: list[str]) -> int:
         if argv[:1] == ["acquire"]:
             result = acquire(yes="--yes" in argv)
         elif argv[:1] == ["import"]:
-            result = {"ok": True, **import_from(Path(argv[1]) if len(argv) > 1 else None)}
+            result = {"ok": True, **import_from(Path(argv[1]) if len(argv) > 1 else None)}  # refuses a missing or frozen source
         elif argv[:1] == ["verify"]:
             result = verify()
         else:
