@@ -102,8 +102,8 @@ def loop_check(model_id: str, target: Path | None = None) -> dict:
 def server_command(model_id: str) -> tuple[list[str], dict[str, str]]:
     """Splash-m1 serving one model from Inkling's assets root: the official release directory and the Inkling-specific
     DFlash2 draft directory Splash requires (never DwarfStar Q4's Qwen4 draft or production DwarfStar's), its port,
-    served id and context. The vision tower lives in the target directory; serve.language_only (true in M1) leaves it
-    unloaded. There is no loop-count argument: Splash runs the Inkling-2-Mini family at exactly 3 passes.
+    served id and context. The vision tower lives in the target directory and is loaded unless serve.language_only
+    (false since M3, when vision was validated). There is no loop-count argument: Splash runs the Inkling-2-Mini family at exactly 3 passes.
 
     A GGUF target (M17, Splash's GGUF path as M9 used it) names the folder holding its shards (serve.gguf_dir) and its
     vision projector (serve.mmproj, a local GGUF serves text only unless the projector is named); everything else is

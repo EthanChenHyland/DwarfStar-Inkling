@@ -8,7 +8,7 @@
     dsink model acquire [--model ID] [--yes]   the pinned models and their draft into <assets>/Models (explicit; never in setup)
     dsink model verify [--model ID] [--full]   installed model files against the catalog
     dsink acp --profile ID [--cwd DIR] run the ACP agent for a profile (what an editor launches)
-    dsink zed [--check|--apply] [--settings PATH]  print, check or apply the editor entries (M0: never the real Zed settings)
+    dsink zed [--check|--apply] [--settings PATH]  print, check or apply Inkling's Zed entries (only 'Inkling · ' entries change)
     dsink serve                        Workstation service: API, telemetry hub and user interface
     dsink switch PROFILE               check the profile's model, then stop any other and start it
     dsink seal [--verify]              write or check the installation seal

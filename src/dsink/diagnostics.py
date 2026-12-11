@@ -82,7 +82,7 @@ def _isolation() -> list[dict]:
     disjoint = (not any(identity.ZED_PREFIX.startswith(z) or z.startswith(identity.ZED_PREFIX) for z in FROZEN_ZED_PREFIXES)
                 and not any(identity.AGENT_STATE_GLOB == p.AGENT_STATE_GLOB for p in FROZEN_PRODUCTS))
     rows.append(_check("Isolation", "Editor and session names", "ok" if disjoint else "error",
-                       f"Zed entries '{identity.ZED_PREFIX}…' (reserved; none written in M1), agent state {identity.AGENT_STATE_GLOB}, backups '{identity.BACKUP_KIND}'",
+                       f"Zed entries '{identity.ZED_PREFIX}…' (only `dsink zed --apply` writes them), agent state {identity.AGENT_STATE_GLOB}, backups '{identity.BACKUP_KIND}'",
                        "Restore Inkling's prefixes (src/dsink/identity.py)."))
     try:
         remotes = subprocess.run(["git", "-C", str(CODE), "remote", "-v"], capture_output=True, text=True, timeout=10).stdout.split()
@@ -292,14 +292,19 @@ def _installation() -> list[dict]:
     return rows
 
 
-# Capabilities M1 does not validate, as the catalog's capability_status keys and the milestone that owns them.
+# Capabilities validated after the M1 bring-up, as the catalog's capability_status keys and the milestone that owns them:
+# ready only when the catalog records the validation and what it ran on is installed.
 DEFERRED = (
     ("tool_calls", "tool calls", "agent milestone"),
     ("agent", "coding agent", "agent milestone"),
     ("ask_approval", "Ask approvals", "agent milestone"),
     ("session_resume", "session resume", "agent milestone"),
     ("workstation", "Workstation text chats", "Workstation milestone"),
+    ("vision", "vision (API)", "vision milestone"),
+    ("vision_agent", "vision (agent)", "vision milestone"),
+    ("vision_workstation", "vision (Workstation)", "vision milestone"),
     ("zed", "Zed entry ('Inkling · ')", "editor milestone"),
+    ("vision_zed", "vision (Zed)", "editor milestone"),
     ("telemetry", "inference telemetry", "telemetry milestone"),
     ("backup_restore", "backup and restore", "release milestone"),
     ("context", "long-context validation", "long-context study"),
@@ -307,12 +312,12 @@ DEFERRED = (
 )
 
 
-AGENT_KEYS = ("tool_calls", "agent", "ask_approval", "session_resume", "workstation")
+AGENT_KEYS = ("tool_calls", "agent", "ask_approval", "session_resume", "workstation", "vision_agent", "vision_workstation", "zed", "vision_zed")
 
 
 def _inkling_rows(model_id: str, model: dict, target_installed: bool) -> list[dict]:
-    """M1: the fixed loop, the instance identity, model load, basic text and DFlash2, ready only when validated; and
-    every capability M1 does not validate, reported as pending with the milestone that owns it."""
+    """The fixed loop, the instance identity, model load, basic text and DFlash2, ready only when validated; and every
+    later capability, ready only when validated and installed, otherwise pending with the milestone that owns it."""
     from dsink import instance
 
     status, name, rows = model.get("capability_status", {}), model["short_name"], []
