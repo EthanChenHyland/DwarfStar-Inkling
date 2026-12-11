@@ -4,14 +4,14 @@
     "models": [
       "inkling2-mini"
     ],
-    "text": "M1 validates only what docs/M1-BRINGUP.md records: installation, the fixed 3-pass loop configuration, model load and basic text generation on one machine class (Apple M1 Max, 64 GiB). Tools, the coding agent, Workstation chats, Zed, vision, reasoning profiles, telemetry, backup/restore and long contexts are not validated."
+    "text": "Validated on one machine class (Apple M1 Max, 64 GiB, macOS 26). The validations are readiness and behaviour checks recorded in docs/M1-BRINGUP.md to docs/M7-CONTEXT.md, not quality benchmarks."
   },
   {
     "id": "fixed-loop",
     "models": [
       "inkling2-mini"
     ],
-    "text": "The production checkpoint runs exactly 3 passes over layers 6-17. Variable or adaptive looping is not supported: the variable-loop checkpoint (thinkingmachines/TML-d24-varloop-research) is a separate research model and is not part of this product."
+    "text": "The production checkpoint runs exactly 3 passes over layers 6-17, and the loop count is part of every instance and cache identity. Variable or adaptive looping is not supported: Splash 1.7.7-m1 has no loop control, the DFlash2 draft is trained against 3 passes, and the variable-loop checkpoint (thinkingmachines/TML-d24-varloop-research) is a separate research model that is not part of this product (docs/LOOP-RESEARCH.md)."
   },
   {
     "id": "draft-required",
@@ -21,17 +21,59 @@
     "text": "Splash 1.7.7-m1 cannot serve without a DFlash2 draft. Inkling loads incoai/Inkling-2-Mini-DFlash2 (Apache-2.0) at revision 4f9088e, trained against the 3-pass target, fetched only from that repository and never redistributed."
   },
   {
+    "id": "one-profile",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "One profile is offered, inkling2-mini-high (the template's default). Splash does not enforce thinking_token_budget for Inkling 2, so reasoning length is bounded only by the 16,384-token agent output cap and the repetition guard; xhigh once ran away to its cap and is not offered."
+  },
+  {
+    "id": "memory-grows",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "Splash keeps finished requests' KV as prefix cache, so its memory rises with the context served (20.1 GiB at load, about 28-31 GiB after 124K-token documents) and is returned only when the model stops. Its governor bounds it at 50.8 GiB on a 64 GiB Mac. A 124K-token prompt takes about 7.5 minutes to prefill the first time."
+  },
+  {
+    "id": "approval-modes",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "Ask (the default) is validated: every bash, edit and write is asked first; read-only tools are not. Workspace Auto and Full Auto are inherited and unvalidated on Inkling. git push is refused in every mode."
+  },
+  {
+    "id": "tool-call-literal",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "A tool argument containing the literal text <|end_message|> is cut by Splash's parser and fails as invalid JSON (never as a different valid call)."
+  },
+  {
+    "id": "zed-ui",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "The Zed entry was validated through Zed's launch contract (its command, args and cwd, ACP over stdio), not by driving Zed's agent panel."
+  },
+  {
+    "id": "vision-scope",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "Vision covers PNG, JPEG, WebP and GIF still images (validated with PNG). Video, PDF pages as images and image-heavy long contexts are not validated. A 2048x1536 image costs 2,031 prompt tokens."
+  },
+  {
+    "id": "telemetry-layer-a",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "Telemetry reports only what stock Splash exposes: no expert routing, shared-expert, per-stage or per-loop-pass timing. It never records text, paths, tool arguments or images, and it is not written to disk."
+  },
+  {
     "id": "exclusion-asymmetric",
     "models": [
       "inkling2-mini"
     ],
     "text": "Inkling refuses to load next to production DwarfStar, DwarfStar Q4 or any other known heavyweight runtime. The frozen products refuse to load next to Inkling only because their own scans recognise Splash's server process; they were not changed (docs/ISOLATION.md)."
-  },
-  {
-    "id": "telemetry-deferred",
-    "models": [
-      "inkling2-mini"
-    ],
-    "text": "Advanced telemetry is deferred: the Workstation's inherited runtime cards were built for Q4's Qwen4 and are not validated for Inkling."
   }
 ]

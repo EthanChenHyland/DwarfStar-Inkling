@@ -12,7 +12,7 @@ classes `Production` and `Q4`, `FROZEN_PRODUCTS`). It never writes, executes, de
 | App, bundle, process | `DwarfStar Workstation.app`, `local.dwarfstar.Workstation`, `DwarfStarWorkstation` | `DwarfStar Q4.app`, `local.dwarfstar-q4.workstation`, `DwarfStarQ4` | `DwarfStar Inkling.app`, `local.dwarfstar-inkling.workstation`, `DwarfStarInkling` |
 | Ports | 8030-8032, 8038, 8039 | 8130, 8131, 8138, 8139 | 8230 (8231 reserved), 8238, 8239 |
 | Environment | `DWARFSTAR_*` | `DSQ4_*` | `DSINK_*` |
-| Zed prefix | `DwarfStar ` | `Q4 · ` | `Inkling · ` (reserved; M1 writes no entries) |
+| Zed prefix | `DwarfStar ` | `Q4 · ` | `Inkling · ` (only `dsink zed --apply` writes them) |
 | Backups | `DwarfStar-Backup-*`, kind "DwarfStar backup" | `DwarfStarQ4-Backup-*`, "DwarfStar Q4 backup" | `DwarfStarInkling-Backup-*`, "DwarfStar Inkling backup" |
 | Agent state | `.omp-dwarfstar-*-agent` | `.omp-dsq4-*-agent` | `.omp-dsink-*-agent` |
 
@@ -25,7 +25,9 @@ classes `Production` and `Q4`, `FROZEN_PRODUCTS`). It never writes, executes, de
   the process birth time, the argv hash and that it is Inkling's own Splash server (`runtime_control.owned`).
 * **Backups are refused across products** by kind and product id: a Q4 or production backup is never restored.
 * **Inkling's Zed entries** start with `Inkling · `. That prefix never matches `DwarfStar ` or `Q4 · `, and Inkling
-  never treats another product's entries as its own. M1 does not write Zed's settings at all.
+  never treats another product's entries as its own. Only the explicit `dsink zed --apply` writes Zed's settings. It
+  replaces only `Inkling · ` entries, keeps every other entry and setting byte for byte, and keeps a dated backup
+  first ([M4](M4-ZED.md)). The frozen-integrity check compares the file with Inkling's entries removed.
 
 ## Cross-product exclusion is asymmetric
 

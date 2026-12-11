@@ -841,11 +841,12 @@
       return;
     }
     V.root.querySelector("#viz-facts").innerHTML = `
-      <p><b>Storage.</b> The n-gram (PLE) table (${pleTable(m).gib}) stays on the SSD and is read a few rows per token through a host row cache; the cards above show the row store's own counters (lookups, cache hits, SSD reads). The rest of the model is loaded into unified memory at start.</p>
+      <p><b>Storage.</b> The whole model, its vision tower and the draft model are loaded into unified memory at start; nothing is read from disk per token.</p>
+      <p><b>Loop.</b> Inkling 2 Mini runs its middle layers (6-17) exactly 3 times per token with shared weights, each pass with its own KV cache: 48 layer applications per token. The pass count is fixed; this runtime does not report per-pass timing.</p>
       <p><b>Processor.</b> The model's published configuration has ${arch().layers ?? "?"} layers; in each, a router picks ${arch().experts_active ?? "?"} of ${arch().experts_per_layer ?? "?"} routed experts, plus a shared expert. DwarfStar Inkling's runtime does not report those selections, so the processor says so instead of drawing estimates.</p>
       <p><b>Draft.</b> A DFlash2 draft model proposes up to 8 tokens a cycle and the target verifies them; only verified tokens are output. The cards above show proposals, acceptances, verify cycles and tokens per cycle per request and since start; this runtime does not report each cycle, so no per-cycle bars are drawn.</p>
       <p><b>Context.</b> The KV cache (K ${D.esc(m.cache.k_cache_dtype)}, V ${D.esc(m.cache.v_cache_dtype)}) is reserved for the configured ${m.context_label} context at load and fills as the conversation grows.</p>
-      <p><b>Runtime.</b> Stock Splash-m1 1.7.7-m1 reports requests, rates, latency, prefix-cache use, draft totals, the n-gram row store and its memory, shown in the cards above. Router selections, expert activity and per-cycle draft detail are not reported by DwarfStar Inkling's runtime; those regions say so instead of drawing estimates. Routing counts would be operational telemetry only, never evidence of what an expert "knows".</p>
+      <p><b>Runtime.</b> Stock Splash-m1 1.7.7-m1 reports requests, rates, latency, prefix-cache use, draft totals, image encodes and its memory, shown in the cards above. Router selections, expert activity and per-cycle draft detail are not reported by DwarfStar Inkling's runtime; those regions say so instead of drawing estimates. Routing counts would be operational telemetry only, never evidence of what an expert "knows".</p>
       <p><b>Privacy.</b> The view shows counts, ids and timings. It never shows token text, reasoning or tool arguments.</p>`;
     renderActions(); renderHistory();
   }

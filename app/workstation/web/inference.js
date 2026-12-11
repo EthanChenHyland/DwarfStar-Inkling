@@ -1,4 +1,4 @@
-/* Live, Advanced: runtime telemetry (inherited from Q4 M13; deferred for Inkling).
+/* Live, Advanced: runtime telemetry (from Q4 M13; validated for Inkling in M5).
  *
  * Drawn from two event kinds on the service's stream, numbers only:
  * - "inference": a dsink.inference/1 snapshot of Splash's own /status, 5 Hz while this window is subscribed and a model
