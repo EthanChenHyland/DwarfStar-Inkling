@@ -4,8 +4,8 @@
   "lockfile_sha256": "c4c21169511eb39eac22345de8070dd00c6222b1bd859ede0c8e88ddc7401250",
   "package": "@oh-my-pi/pi-coding-agent",
   "package_json_sha256": "ad23be1bde4627cdca13d3777982716cb7f60882393e167375f61efd0ee4787d",
-  "patch": "dsink-omp-permission-v1",
-  "patched_cli_sha256": "26d9892d510b7a1b80d40fd53d946672bd67a4c1238a25a8593cc79156ac3974",
+  "patch": "dsink-omp-permission-v2",
+  "patched_cli_sha256": "310f5f2a1bd3c1f019de1a02f310c831e04589b08bf5ee7e9facc97e427c1ca6",
   "stock_cli_sha256": "63fc92a4e33fd7febc4f5703868a618cb60c26a0cb625f6cabb530b32b8f6f96",
   "tree_sha256_without_cli": "62da40d6f0af182d470d866392369607609bb8a8ef5c3ec6c142dd49c9f7f042",
   "version": "18.4.5"
@@ -15,15 +15,15 @@
   "bundle_id": "local.dwarfstar-inkling.workstation",
   "executable": "DwarfStarInkling",
   "name": "DwarfStar Inkling",
-  "version": "0.0.1"
+  "version": "0.1.0"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "2f3fcf27e8442ed95f782743feae11d9b9bbd37e203ab2aa495c4e4837da57b2",
-  "acp/omp-patch.json": "6ed6448308ff533c170b9f19c5ac03e4cbaf309792c8d35896765c5b03d7547c",
-  "config/models/inkling2-mini.json": "483a81d50c95ae315ed21bb04681a3b86e280472423a26bc5160cf00d9acf7a6",
-  "config/profiles.json": "ab75e9480bc86f7fe6d113f4806889eb26d710593079ea300bfd062d4bebc1f5",
-  "config/runtime-policy.json": "fea6a4afca86a1d570cd5df25e09ef1e5748874f86780c3573c838df411834e2",
-  "config/runtimes.json": "35b26b3e910b2e81cc46aa06ba09ff666ae181d80b7c7f56a2959fa56999bf46"
+  "acp/omp-patch.json": "1177c8f8c731108fc25f77820f2bccdc84b11651aaa08056650e22af504343af",
+  "config/models/inkling2-mini.json": "0b8fa6a41d1220b6e531aa8a64e7d3bd11963cd3adab67ea4fd3e676bb42aa04",
+  "config/profiles.json": "521bcdc8cfb19f15b9ddcd96f1ec742b3e40f3d41ae5ac9b1ed477fc669416e8",
+  "config/runtime-policy.json": "b21bcf368776b18f1a9e88f3d2231b0d12bb10391dca20d56e2da1f586d6ab8f",
+  "config/runtimes.json": "cc876f6483f34cfad3e5d79134c5a33e368d63e77064cb84d45122335c5eb875"
  },
  "identity": {
   "agent_state_prefix": ".omp-dsink-",
@@ -167,26 +167,6 @@
    "inkling2-mini-high": {
     "model": "inkling2-mini",
     "reasoning_effort": "high"
-   },
-   "inkling2-mini-low": {
-    "model": "inkling2-mini",
-    "reasoning_effort": "low"
-   },
-   "inkling2-mini-medium": {
-    "model": "inkling2-mini",
-    "reasoning_effort": "medium"
-   },
-   "inkling2-mini-minimal": {
-    "model": "inkling2-mini",
-    "reasoning_effort": "minimal"
-   },
-   "inkling2-mini-none": {
-    "model": "inkling2-mini",
-    "reasoning_effort": "none"
-   },
-   "inkling2-mini-xhigh": {
-    "model": "inkling2-mini",
-    "reasoning_effort": "xhigh"
    }
   },
   "default": "inkling2-mini-high"
@@ -240,6 +220,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.0.1",
- "version": "0.0.1"
+ "tag": "v0.1.0",
+ "version": "0.1.0"
 }
