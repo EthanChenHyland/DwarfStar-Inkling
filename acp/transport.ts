@@ -83,9 +83,11 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    }
   } catch {}
   // Opt-in test aid: save complete request bodies for exact replay. Off unless the directory is named.
+  // The response stream is saved beside its request (response-<same stem>.sse), byte for byte, never altered.
+  let dumpStem='';
   try {
    const dump=process.env.DSINK_WIRE_DUMP_DIR;
-   if(dump && typeof init?.body==='string') writeFileSync(dump+'/request-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.json',init.body,{mode:0o600});
+   if(dump && typeof init?.body==='string'){dumpStem=dump+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8);writeFileSync(dumpStem+'.request.json',init.body,{mode:0o600});}
   } catch {}
 
   let response:Response;
@@ -107,6 +109,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    else {
     // Observation is fail-open; it never suppresses, rewrites or delays a chunk.
     observe(()=>wire.feed(item.value));
+    if(dumpStem)observe(()=>appendFileSync(dumpStem+'.response.sse',item.value,{mode:0o600}));
     // The repetition guard fired (never once a tool call has started): stop the request at the runtime, drop
     // this chunk, and end the stream with the guard's own reason. Nothing from the response is dispatched.
     if(wire.trip&&!wire.failure){

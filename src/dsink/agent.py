@@ -137,6 +137,9 @@ def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
     receipt = os.environ.get("DSINK_WIRE_RECEIPT")
     for path in [metrics, Path(str(metrics) + ".tmp"), latency, guard_record, *([Path(receipt)] if receipt else [])]:
         rules += "(allow file-write* (literal " + json.dumps(str(path)) + "))\n"
+    dump = os.environ.get("DSINK_WIRE_DUMP_DIR")  # validation only: exact request/response capture, outside the workspace
+    if dump:
+        rules += "(allow file-write* (subpath " + json.dumps(str(paths.require_isolated(Path(dump), "The wire dump folder").resolve())) + "))\n"
 
     return {"cmd": cmd, "env": env, "rules": rules, "effort": effort, "mode": selected_mode, "agent_dir": agent, "temp": temp,
             "metrics": metrics, "latency": latency, "extensions": extensions, "read_extra": read_extra}

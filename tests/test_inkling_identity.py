@@ -339,8 +339,9 @@ class DoctorClassification(unittest.TestCase):
     def test_the_deferred_agent_is_pending_not_an_error(self):
         if paths.omp().exists():
             self.skipTest("an agent copy is installed under these roots")
-        for name in ("Oh My Pi agent (Inkling's own copy)", "Agent sources link", "Agent approval scoping"):
+        for name in ("Oh My Pi agent (Inkling's own copy)", "Agent approval scoping"):
             self.assertEqual(self.rows[name]["level"], "pending", name)
+        self.assertNotEqual(self.rows["Agent sources link"]["level"], "error")  # the checkout's link may already exist
         for suffix in ("agent output ceiling", "agent edit tool", "agent history"):
             self.assertNotEqual(self.level(suffix), "ok", suffix)  # never ready while the agent is deferred
 
