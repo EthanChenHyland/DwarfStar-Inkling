@@ -10,7 +10,7 @@ classes `Production` and `Q4`, `FROZEN_PRODUCTS`). It never writes, executes, de
 | Assets | `~/AI/DwarfStar` | `~/AI/DwarfStar-Q4` | `~/AI/DwarfStar-Inkling` |
 | Data, caches, logs | `~/Library/*/DwarfStar` | `~/Library/*/DwarfStar-Q4` | `~/Library/*/DwarfStar-Inkling` |
 | App, bundle, process | `DwarfStar Workstation.app`, `local.dwarfstar.Workstation`, `DwarfStarWorkstation` | `DwarfStar Q4.app`, `local.dwarfstar-q4.workstation`, `DwarfStarQ4` | `DwarfStar Inkling.app`, `local.dwarfstar-inkling.workstation`, `DwarfStarInkling` |
-| Ports | 8030-8032, 8038, 8039 | 8130, 8131, 8138, 8139 | 8230 (8231 reserved), 8238, 8239 |
+| Ports | 8030-8032, 8038, 8039 | 8130, 8131, 8138, 8139 | 8230, 8232 (8231 reserved), 8238, 8239 |
 | Environment | `DWARFSTAR_*` | `DSQ4_*` | `DSINK_*` |
 | Zed prefix | `DwarfStar ` | `Q4 · ` | `Inkling · ` (only `dsink zed --apply` writes them) |
 | Backups | `DwarfStar-Backup-*`, kind "DwarfStar backup" | `DwarfStarQ4-Backup-*`, "DwarfStar Q4 backup" | `DwarfStarInkling-Backup-*`, "DwarfStar Inkling backup" |

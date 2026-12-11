@@ -290,6 +290,81 @@ def adopt(source: Path, target: Path, spec: dict) -> dict:
     return identity
 
 
+# ------------------------------------------------------------------ delta: a derivative built from its installed base
+#
+# A pinned file may carry "delta": {"base_model", "base_role", "base_name", "base_sha256", "ranges": [[start, end], ...]}:
+# the derivative differs from the named file of another installed model (Inkling M8: an abliterated build whose main
+# shard is the official shard with a few BF16 tensors rewritten) only inside those byte ranges, which come from the
+# derivative's own pinned URL. Acquisition clones the base (APFS copy-on-write), writes the fetched ranges, and accepts
+# the result only if its full SHA-256 equals the derivative's own pin; otherwise the file is downloaded whole.
+
+
+def delta_base(spec: dict) -> Path | None:
+    """The installed, verified base file a delta pin names, or None (then the file is downloaded whole)."""
+    delta = spec.get("delta")
+    if not delta:
+        return None
+    try:
+        asset = catalog.model(delta["base_model"])["assets"][delta["base_role"]]
+    except (KeyError, catalog.CatalogError):
+        return None
+    directory = paths.ASSETS / asset["path"]
+    record = complete(directory)
+    row = {f["name"]: f for f in (record or {}).get("files", [])}.get(delta["base_name"])
+    path = directory / delta["base_name"]
+    if not row or row.get("sha256") != delta["base_sha256"] or not path.is_file() or path.stat().st_size != spec["bytes"]:
+        return None
+    return path
+
+
+def delta_bytes(spec: dict) -> int:
+    return sum(end - start for start, end in spec["delta"]["ranges"])
+
+
+def _fetch_range(url: str, start: int, end: int, attempts: int = 8, timeout: float = 60.0) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": f"bytes={start}-{end - 1}"})
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                data = response.read()
+            if getattr(response, "status", 206) != 206 or len(data) != end - start:
+                raise AcquisitionError(f"range {start}-{end}: the server returned {len(data)} bytes (status {getattr(response, 'status', '?')})")
+            return data
+        except urllib.error.HTTPError as error:
+            if attempt == attempts - 1:
+                raise AcquisitionError(f"range {start}-{end}: {error}") from error
+            time.sleep(float(error.headers.get("Retry-After") or 0) or min(60, 2 ** attempt))
+        except (urllib.error.URLError, OSError, TimeoutError) as error:
+            if attempt == attempts - 1:
+                raise AcquisitionError(f"range {start}-{end}: {error}") from error
+            time.sleep(min(30, 2 ** attempt))
+    raise AcquisitionError(f"range {start}-{end}: not fetched")
+
+
+def rebuild(base: Path, target: Path, spec: dict, url: str, progress: Progress | None = None) -> dict:
+    """The derivative file from its base and its pinned ranges, verified against its own pin, then renamed into place."""
+    target = require_isolated(target, "A rebuilt model file")
+    staged = target.with_name(target.name + ".delta")
+    staged.unlink(missing_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["/bin/cp", "-c", str(base), str(staged)], check=True)
+    try:
+        os.chmod(staged, 0o644)
+        with staged.open("r+b") as stream:
+            for start, end in spec["delta"]["ranges"]:
+                data = _fetch_range(url, start, end)
+                stream.seek(start)
+                stream.write(data)
+                if progress:
+                    progress.add(len(data))
+        identity = verify_file(staged, spec)
+    except BaseException:
+        staged.unlink(missing_ok=True)
+        raise
+    staged.replace(target)
+    return identity
+
+
 def plan_model(model_id: str) -> dict:
     rows, remaining = [], 0
     for role, asset in directory_assets(model_id).items():
@@ -299,11 +374,19 @@ def plan_model(model_id: str) -> dict:
             target = directory / spec["name"]
             partial = target.with_name(target.name + ".partial")
             donor = None if done or target.is_file() else reusable(asset, directory, spec)
+            base = None if done or target.is_file() or donor else delta_base(spec)
+            # A delta whose base is not installed yet: the base model must be acquired first (acquire_model refuses
+            # otherwise), so the plan and the budget count only the ranges this file will fetch.
+            after = None if done or target.is_file() or donor or base or not spec.get("delta") else spec["delta"]["base_model"]
             have = spec["bytes"] if done or target.is_file() or donor else (partial.stat().st_size if partial.is_file() else 0)
+            if base or after:
+                have = spec["bytes"] - delta_bytes(spec)  # only the differing ranges are fetched
             remaining += spec["bytes"] - have
             rows.append({"role": role, "file": spec["name"], "bytes": spec["bytes"], "have": have,
                          "hash": spec.get("sha256") or ("git:" + spec.get("git_blob_sha1", "")),
-                         **({"reuse_from": donor.parent.name} if donor else {})})
+                         **({"reuse_from": donor.parent.name} if donor else {}),
+                         **({"delta_from": base.parent.name, "delta_bytes": delta_bytes(spec)} if base else {}),
+                         **({"delta_after": after, "delta_bytes": delta_bytes(spec)} if after else {})})
     gate = disk_gate(remaining, paths.MODELS)
     return {"model": model_id, "roles": {role: {"repository": a["repository"], "revision": a["revision"], "path": str(paths.ASSETS / a["path"]),
                                                 "license": a.get("license"), "bytes": a["bytes"], "complete": complete(paths.ASSETS / a["path"]) is not None}
@@ -314,6 +397,10 @@ def plan_model(model_id: str) -> dict:
 def acquire_model(model_id: str, parallel: int = 3) -> dict:
     require_budget()
     plan = plan_model(model_id)
+    first = sorted({r["delta_after"] for r in plan["files"] if r.get("delta_after")})
+    if first:
+        raise AcquisitionError(f"{model_id} is rebuilt from {', '.join(first)} (only the differing tensors are fetched): "
+                               f"run `bin/dsink model acquire --model {first[0]} --yes` first; nothing was downloaded")
     if not plan["disk_gate"]["ok"]:
         g = plan["disk_gate"]
         raise AcquisitionError(f"disk gate: {g['free_bytes'] / GIB:.1f} GiB free, {g['required_free_bytes'] / GIB:.1f} GiB required "
@@ -336,6 +423,17 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
                         reused[spec["name"]] = source.parent.name
                     except AcquisitionError:
                         pass  # downloaded below like any missing file
+            rebuilt = {}
+            for spec in asset["files"]:  # a derivative of an installed base: only its differing ranges are fetched
+                target = directory / spec["name"]
+                base = None if target.is_file() else delta_base(spec)
+                if base:
+                    try:
+                        rebuild(base, target, spec, hub_url(asset["repository"], asset["revision"], spec["name"]),
+                                Progress(delta_bytes(spec), f"{role} {spec['name']} (delta)"))
+                        rebuilt[spec["name"]] = {"base": base.parent.name, "fetched_bytes": delta_bytes(spec)}
+                    except AcquisitionError as error:  # downloaded whole below
+                        print(f"{spec['name']}: delta rebuild failed ({error}); downloading the whole file", file=sys.stderr)
             todo = [s for s in asset["files"] if not (directory / s["name"]).is_file()]
             progress = Progress(sum(s["bytes"] for s in todo), f"{role} {asset['repository']}")
             with ThreadPoolExecutor(max_workers=parallel) as pool:
@@ -347,7 +445,7 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
             marker = {"schema": 1, "product": "dwarfstar-inkling", "role": role, "repository": asset["repository"], "revision": asset["revision"],
                       "license": asset.get("license"), "completed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                       "bytes": sum(i["bytes"] for i in identities), "files": identities, "unexpected_files": extra,
-                      **({"reused_from": reused} if reused else {})}
+                      **({"reused_from": reused} if reused else {}), **({"rebuilt_from": rebuilt} if rebuilt else {})}
             temporary = directory / (COMPLETE + ".tmp")
             temporary.write_text(json.dumps(marker, indent=1) + "\n")
             temporary.replace(directory / COMPLETE)
@@ -355,7 +453,7 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
             manifest.parent.mkdir(parents=True, exist_ok=True)
             manifest.write_text(json.dumps(marker, indent=1) + "\n")
             results[role] = {"state": "acquired", "path": str(directory), "bytes": marker["bytes"], "files": len(identities),
-                             "reused": reused, "downloaded_bytes": sum(s["bytes"] for s in todo)}
+                             "reused": reused, "rebuilt": rebuilt, "downloaded_bytes": sum(s["bytes"] for s in todo)}
     from dsink import instance  # the record the model start checks (paths, sizes, hashes): kept in step with the pin
 
     try:

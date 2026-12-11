@@ -130,8 +130,9 @@ class PathTests(unittest.TestCase):
 class PortTests(unittest.TestCase):
     def test_inkling_ports_are_disjoint_from_production(self):
         ours = {identity.MODEL_PORT, identity.SERVICE_PORT, identity.TELEMETRY_PORT, *(m["port"] for m in catalog.models().values())}
-        self.assertEqual(ours, {8230, 8238, 8239})
-        self.assertEqual(identity.RESEARCH_PORT, 8231)  # reserved, never a catalog or service port in M1
+        self.assertEqual(ours, {8230, 8232, 8238, 8239})  # M8: the abliterated build serves on 8232
+        self.assertEqual(identity.RESEARCH_PORT, 8231)  # reserved, never a catalog or service port
+        self.assertNotIn(identity.RESEARCH_PORT, {m["port"] for m in catalog.models().values()})
         self.assertFalse((ours | {identity.RESEARCH_PORT}) & set(identity.FROZEN_PORTS))
         self.assertEqual((telemetry.DEFAULT_EVENT_PORT, telemetry.DEFAULT_HTTP_PORT), (8239, 8238))
 

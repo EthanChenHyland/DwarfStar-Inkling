@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0: the abliterated build
+
+* **A second model, opt-in, never the default:** `inkling2-mini-abliterated` (profile `inkling2-mini-abliterated-high`,
+  port 8232, Zed entry `Inkling · Inkling 2 Mini Abliterated HIGH`). It is yanauto's Heretic build of Inkling 2 Mini:
+  the release with only its 24 BF16 attention output projections rewritten. Same format, same fixed 3 loop passes, same
+  DFlash2 draft ([M8](docs/M8-ABLITERATED.md)).
+* **Delta acquisition:** a derivative pinned against an installed base is rebuilt from it. Only the differing byte ranges
+  are fetched (340 MB instead of 19.5 GB), and the result is accepted only if its whole SHA-256 matches the
+  publisher's.
+* **Fixed: the agent extension bound only the official model to Inkling's guarded transport.** Any other profile's
+  requests would have bypassed the repetition guard, bounded recovery and telemetry receipts.
+* **Validators** take the model under test from `DSINK_MODEL` (`scripts/validate/target.py`).
+
 ## 0.1.0: first release
 
 * **M1, skeleton and bring-up.**

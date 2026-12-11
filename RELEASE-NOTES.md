@@ -1,3 +1,26 @@
+# DwarfStar Inkling 0.2.0
+
+0.2.0 adds an **abliterated build** of Inkling 2 Mini as a second, opt-in model. The official model stays the default.
+
+* **What it is:** `yanauto/Inkling-2-Mini-heretic` @ `498defb9` (Apache-2.0, Heretic 2.1): the official release with only
+  its 24 BF16 attention output projections rewritten. Everything else is byte-identical to the release, so it keeps the
+  official format, the fixed 3 loop passes and the DFlash2 draft.
+* **How to install:** `bin/dsink model acquire --model inkling2-mini-abliterated --yes` after the official model. It is
+  rebuilt from the official shard, fetching 340 MB, and the result's SHA-256 is checked against the publisher's.
+* **How to use:** switch to `inkling2-mini-abliterated-high` in the Workstation or with `bin/dsink switch`, or use the
+  Zed entry `Inkling · Inkling 2 Mini Abliterated HIGH`. It serves on port 8232; one model loads at a time.
+* **Measured on this Mac:**
+  * 8/8 puzzles and 4/4 bring-up prompts;
+  * tool calls 7/7, vision 4/4;
+  * all agent, Workstation and Zed checks, and 32K retrieval;
+  * draft acceptance 58.5% against the official 59.2% on the same workload;
+  * 0 of 12 legitimate borderline requests refused or watered down, against the official model's 1 refused and
+    several softened.
+* **It does not refuse reliably.** Inkling's approvals, sandbox, frozen-product guards and git-push refusal don't depend
+  on the model and hold on it. The release's Model Acceptable Use Policy applies.
+* **Also fixed:** the agent extension now binds every profile, not only the official one, to Inkling's guarded
+  transport (repetition guard, recovery, receipts).
+
 # DwarfStar Inkling 0.1.0
 
 The first release of DwarfStar Inkling, a local workstation for Thinking Machines' **Inkling 2 Mini** on Apple Silicon.

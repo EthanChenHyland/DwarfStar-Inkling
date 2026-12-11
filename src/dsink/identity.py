@@ -28,11 +28,14 @@ WINDOW_AUTOSAVE = "DwarfStarInklingMain"
 
 # Network (loopback only)
 MODEL_PORT = 8230
-# Reserved for a later loop-research lane (a separate runtime); never bound by M1.
+# Reserved for a later loop-research lane (a separate runtime); never bound.
 RESEARCH_PORT = 8231
+# Inkling M8: the abliterated build, a second model (one model loads at a time; switching is transactional).
+SECOND_MODEL_PORT = 8232
+MODEL_PORTS = (MODEL_PORT, SECOND_MODEL_PORT)
 SERVICE_PORT = 8238
 TELEMETRY_PORT = 8239
-PORTS = (MODEL_PORT, RESEARCH_PORT, SERVICE_PORT, TELEMETRY_PORT)
+PORTS = (MODEL_PORT, RESEARCH_PORT, SECOND_MODEL_PORT, SERVICE_PORT, TELEMETRY_PORT)
 
 # Environment, editor, agent and backup namespaces
 ENV_PREFIX = "DSINK_"
@@ -221,7 +224,7 @@ def require_inkling_port(port: int, what: str = "port") -> int:
     for product in FROZEN_PRODUCTS:
         if int(port) in product.PORTS:
             raise IsolationError(f"{what} {port} is {product_name(product)}'s; DwarfStar Inkling uses "
-                                 f"{MODEL_PORT}/{SERVICE_PORT}/{TELEMETRY_PORT}")
+                                 f"{'/'.join(map(str, MODEL_PORTS))}/{SERVICE_PORT}/{TELEMETRY_PORT}")
     return int(port)
 
 

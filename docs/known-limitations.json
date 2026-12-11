@@ -7,6 +7,13 @@
     "text": "Validated on one machine class (Apple M1 Max, 64 GiB, macOS 26). The validations are readiness and behaviour checks recorded in docs/M1-BRINGUP.md to docs/M7-CONTEXT.md, not quality benchmarks."
   },
   {
+    "id": "abliterated-build",
+    "models": [
+      "inkling2-mini-abliterated"
+    ],
+    "text": "The abliterated build (yanauto/Inkling-2-Mini-heretic, a community derivative) has its refusal behaviour largely removed: it does not refuse reliably, and its publisher reports some refusals remain with thinking on (12/50). Inkling's own controls (Ask approvals, the workspace sandbox, frozen-product guards, git-push refusal) do not depend on the model and were validated on it. Its quality was checked for readiness only: 8/8 puzzles, 4/4 bring-up prompts, tool calls 7/7, vision 4/4; the publisher reports MMLU 78.7% to 78.0%. The release's Model Acceptable Use Policy applies to it. It is installed only from the official model (acquire inkling2-mini first)."
+  },
+  {
     "id": "fixed-loop",
     "models": [
       "inkling2-mini"

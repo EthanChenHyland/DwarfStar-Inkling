@@ -1,11 +1,16 @@
 {
   "schema": 2,
   "default": "inkling2-mini-high",
-  "naming": "A profile is a model plus a reasoning effort, and nothing else. Inkling offers one: Inkling 2 Mini at effort high, the chat template's own default. Inkling M2 benchmarked every effort the template knows; none to high were indistinguishable in quality and cost and xhigh can run away, so no other profile is offered. The loop count is never a profile setting.",
+  "naming": "A profile is a model plus a reasoning effort, and nothing else. Inkling offers one: Inkling 2 Mini at effort high, the chat template's own default. Inkling M2 benchmarked every effort the template knows; none to high were indistinguishable in quality and cost and xhigh can run away, so no other profile is offered. The loop count is never a profile setting. Inkling M8 adds the abliterated build at the same effort; it is never the default.",
   "profiles": [
     {
       "id": "inkling2-mini-high",
       "model": "inkling2-mini",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "inkling2-mini-abliterated-high",
+      "model": "inkling2-mini-abliterated",
       "reasoning_effort": "high"
     }
   ],

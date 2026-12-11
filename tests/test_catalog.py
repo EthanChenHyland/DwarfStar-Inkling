@@ -9,11 +9,34 @@ from dsink import catalog, instance, zed
 from dsink.identity import MODEL_PORT, ZED_PREFIX, Production
 
 
+def instance_key_of(model_id):
+    from dsink import instance
+    return instance.instance_key(model_id)
+
+
 class CatalogTests(unittest.TestCase):
-    def test_one_model_one_validated_profile(self):
-        self.assertEqual(list(catalog.models()), ["inkling2-mini"])
-        self.assertEqual([p["id"] for p in catalog.profiles()], ["inkling2-mini-high"])
-        self.assertEqual(catalog.default_profile()["id"], "inkling2-mini-high")
+    def test_two_models_one_profile_each_the_official_one_default(self):
+        self.assertEqual(list(catalog.models()), ["inkling2-mini", "inkling2-mini-abliterated"])
+        self.assertEqual([p["id"] for p in catalog.profiles()], ["inkling2-mini-high", "inkling2-mini-abliterated-high"])
+        self.assertEqual(catalog.default_profile()["id"], "inkling2-mini-high")  # the abliterated build is never the default
+        self.assertFalse(catalog.model("inkling2-mini-abliterated")["default"])
+
+    def test_the_abliterated_build_is_the_release_with_only_attention_outputs_rewritten(self):
+        official, derived = catalog.model("inkling2-mini"), catalog.model("inkling2-mini-abliterated")
+        self.assertEqual((derived["loop"], derived["splash_model_name"], derived["serve"]), (official["loop"], official["splash_model_name"], official["serve"]))
+        self.assertEqual(derived["assets"]["draft"], official["assets"]["draft"])
+        self.assertEqual(derived["assets"]["target"]["repository"], "yanauto/Inkling-2-Mini-heretic")
+        shard = next(f for f in derived["assets"]["target"]["files"] if f["name"] == "model-00001-of-00001.safetensors")
+        base = next(f for f in official["assets"]["target"]["files"] if f["name"] == "model-00001-of-00001.safetensors")
+        self.assertEqual((shard["bytes"], shard["delta"]["base_sha256"], shard["delta"]["base_model"]), (base["bytes"], base["sha256"], "inkling2-mini"))
+        self.assertTrue(all(".attn.wo_ud." in n for n in shard["delta"]["tensors"]))
+        self.assertEqual(len(shard["delta"]["tensors"]), 24)
+        same = {f["name"]: f for f in official["assets"]["target"]["files"]}
+        for f in derived["assets"]["target"]["files"]:  # every other file is the release's own, byte for byte
+            if f["name"] not in ("model-00001-of-00001.safetensors", "README.md", "model.safetensors.index.json"):
+                self.assertEqual(f, same[f["name"]], f["name"])
+        self.assertNotEqual(derived["port"], official["port"])
+        self.assertNotEqual(instance_key_of("inkling2-mini"), instance_key_of("inkling2-mini-abliterated"))
 
     def test_no_profile_or_label_mentions_a_context_size(self):
         for row in catalog.profiles():
@@ -126,11 +149,10 @@ class GeneratedFilesTests(unittest.TestCase):
 class EditorEntriesTests(unittest.TestCase):
     def test_one_entry_per_profile_with_the_inkling_prefix(self):
         entries = zed.entries()
-        efforts = ["high"]
-        self.assertEqual(list(entries), [ZED_PREFIX + "Inkling 2 Mini " + e.upper() for e in efforts])
-        for effort, value in zip(efforts, entries.values()):
+        self.assertEqual(list(entries), [ZED_PREFIX + "Inkling 2 Mini HIGH", ZED_PREFIX + "Inkling 2 Mini Abliterated HIGH"])
+        for profile, value in zip(("inkling2-mini-high", "inkling2-mini-abliterated-high"), entries.values()):
             self.assertTrue(value["command"].endswith("bin/dsink-acp"))
-            self.assertEqual(value["args"], ["--profile", f"inkling2-mini-{effort}"])
+            self.assertEqual(value["args"], ["--profile", profile])
 
     def test_only_the_explicit_apply_writes_the_real_zed_settings(self):
         self.assertTrue(zed.REAL_SETTINGS_WRITES_ENABLED)  # M4: enabled for `dsink zed --apply` only
@@ -154,8 +176,9 @@ class EditorEntriesTests(unittest.TestCase):
 
 
 class PolicyTests(unittest.TestCase):
-    def test_the_model_overrides_nothing(self):
-        self.assertEqual({m: sorted(model["overrides"]) for m, model in catalog.models().items()}, {"inkling2-mini": []})
+    def test_only_the_abliterated_build_overrides_and_only_its_capability_status(self):
+        self.assertEqual({m: sorted(model["overrides"]) for m, model in catalog.models().items()},
+                         {"inkling2-mini": [], "inkling2-mini-abliterated": ["capability_status"]})
 
     def test_no_capability_is_inherited_as_validated(self):
         status = catalog.model("inkling2-mini")["capability_status"]

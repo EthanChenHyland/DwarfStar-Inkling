@@ -92,9 +92,9 @@ class ProviderMappings(unittest.TestCase):
 class ZedEntries(unittest.TestCase):
     def test_one_generated_entry_per_profile_never_a_frozen_prefix(self):
         entries = zed.entries()
-        self.assertEqual(list(entries), [f"{ZED_PREFIX}Inkling 2 Mini {e.upper()}" for e in EFFORTS])
-        for effort, value in zip(EFFORTS, entries.values()):
-            self.assertEqual(value["args"], ["--profile", f"inkling2-mini-{effort}"])
+        self.assertEqual(list(entries), [f"{ZED_PREFIX}Inkling 2 Mini {e.upper()}" for e in EFFORTS] + [f"{ZED_PREFIX}Inkling 2 Mini Abliterated HIGH"])
+        for profile, value in zip([f"inkling2-mini-{e}" for e in EFFORTS] + ["inkling2-mini-abliterated-high"], entries.values()):
+            self.assertEqual(value["args"], ["--profile", profile])
             self.assertTrue(value["command"].endswith("bin/dsink-acp"))
         self.assertFalse(any(name.startswith(FROZEN_ZED_PREFIXES) for name in entries))
 

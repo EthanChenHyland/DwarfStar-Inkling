@@ -33,17 +33,19 @@ class RangeHandler(http.server.BaseHTTPRequestHandler):
         start = 0
         header = self.headers.get("Range")
         self.requests.append((self.path, header))
+        end = len(body)
         if header and self.honour_range:
-            start = int(header.split("=")[1].split("-")[0])
+            first, _, last = header.split("=")[1].partition("-")
+            start, end = int(first), (int(last) + 1 if last else len(body))
             self.send_response(206)
-            self.send_header("Content-Range", f"bytes {start}-{len(body) - 1}/{len(body)}")
+            self.send_header("Content-Range", f"bytes {start}-{end - 1}/{len(body)}")
         else:
             self.send_response(200)
-        chunk = body[start:]
+        chunk = body[start:end]
         if self.cut_after is not None:
             chunk = chunk[: self.cut_after]
             type(self).cut_after = None
-        self.send_header("Content-Length", str(len(body) - start))
+        self.send_header("Content-Length", str(end - start))
         self.end_headers()
         try:
             self.wfile.write(chunk)
@@ -274,3 +276,64 @@ class NotInSetupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeltaTests(unittest.TestCase):
+    """Inkling M8: a derivative built from its installed base, fetching only the pinned differing ranges."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        self.base = self.root / "base" / "shard.safetensors"
+        self.base.parent.mkdir()
+        self.base.write_bytes(PAYLOAD)
+        changed = bytearray(PAYLOAD)
+        changed[1000:1100] = b"x" * 100
+        changed[500000:500050] = b"y" * 50
+        self.derived = bytes(changed)
+        self.spec = {**spec("shard.safetensors", self.derived),
+                     "delta": {"base_model": "m", "base_role": "target", "base_name": "shard.safetensors",
+                               "base_sha256": hashlib.sha256(PAYLOAD).hexdigest(), "ranges": [[1000, 1100], [500000, 500050]]}}
+
+    def test_rebuild_fetches_only_the_ranges_and_matches_the_pin(self):
+        with Server() as server:
+            RangeHandler.files = {"/derived": self.derived}
+            target = self.root / "derived" / "shard.safetensors"
+            identity_ = acquire.rebuild(self.base, target, self.spec, server.base + "/derived")
+            self.assertEqual(target.read_bytes(), self.derived)
+            self.assertEqual(identity_["sha256"], self.spec["sha256"])
+            self.assertEqual(sorted(h for _, h in RangeHandler.requests), ["bytes=1000-1099", "bytes=500000-500049"])
+            self.assertEqual(acquire.delta_bytes(self.spec), 150)
+            self.assertEqual(self.base.read_bytes(), PAYLOAD)  # the base is cloned, never written
+
+    def test_the_plan_counts_only_the_delta_and_the_base_comes_first(self):
+        from dsink import catalog
+
+        rows = [r for r in acquire.plan_model("inkling2-mini-abliterated")["files"] if r["file"] == "model-00001-of-00001.safetensors"]
+        self.assertEqual(rows[0]["bytes"] - rows[0]["have"], rows[0]["delta_bytes"])  # ~340 MB, never the 19.5 GB shard
+        self.assertLess(rows[0]["delta_bytes"], 400_000_000)
+        if catalog.model("inkling2-mini")["assets"]["target"]["path"] and not acquire.delta_base(
+                next(f for f in catalog.model("inkling2-mini-abliterated")["assets"]["target"]["files"] if f.get("delta"))):
+            with self.assertRaisesRegex(acquire.AcquisitionError, "first"):
+                acquire.acquire_model("inkling2-mini-abliterated")
+
+    def test_a_wrong_range_is_rejected_and_leaves_nothing(self):
+        wrong = {**self.spec, "delta": {**self.spec["delta"], "ranges": [[1000, 1100]]}}  # misses the second change
+        with Server() as server:
+            RangeHandler.files = {"/derived": self.derived}
+            target = self.root / "derived" / "shard.safetensors"
+            with self.assertRaises(acquire.AcquisitionError):
+                acquire.rebuild(self.base, target, wrong, server.base + "/derived")
+            self.assertFalse(target.exists())
+            self.assertEqual(list(target.parent.iterdir()), [])
+
+    def test_the_base_is_used_only_when_its_pinned_hash_was_recorded(self):
+        record = {"files": [{"name": "shard.safetensors", "bytes": len(PAYLOAD), "sha256": hashlib.sha256(PAYLOAD).hexdigest()}]}
+        model = {"assets": {"target": {"path": str(self.base.parent)}}}
+        with mock.patch.object(acquire.catalog, "model", return_value=model), mock.patch.object(acquire.paths, "ASSETS", Path("/")), \
+                mock.patch.object(acquire, "complete", return_value=record):
+            self.assertEqual(acquire.delta_base(self.spec), self.base)
+            other = {**self.spec, "delta": {**self.spec["delta"], "base_sha256": "0" * 64}}
+            self.assertIsNone(acquire.delta_base(other))
+        self.assertIsNone(acquire.delta_base(spec("plain", b"abc")))

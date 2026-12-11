@@ -1,0 +1,412 @@
+{
+  "id": "inkling2-mini-abliterated",
+  "order": 2,
+  "family": "Inkling2",
+  "display_name": "Inkling 2 Mini Abliterated",
+  "short_name": "Inkling-2-Mini-Abliterated",
+  "summary": "Inkling 2 Mini with its refusal behaviour removed: yanauto's Heretic build, which rewrote only the attention output projections (attn.wo_ud, BF16); every other tensor, the vision tower, tokenizer and template are the official release's. Same format, same fixed 3 loop passes, same DFlash2 draft. It does not refuse reliably: treat its output and its tool use accordingly.",
+  "default": false,
+  "install_state": "installed",
+  "architecture": {
+    "name": "Inkling 2 Mini",
+    "model_type": "inkling2_loop",
+    "architectures": [
+      "Inkling2LoopForConditionalGeneration"
+    ],
+    "type": "Looped decoder-only MoE transformer: 24 weight layers, layers 6-17 shared across 3 passes (48 layer applications per token); hybrid sliding-window (1024) and global attention without RoPE (hidden-state-conditioned relative position bias, log-scaled global queries); attention residuals; short convolutions; 23-layer ViT vision tower",
+    "layers": 24,
+    "layer_applications": 48,
+    "hidden_size": 2304,
+    "attention_heads": 24,
+    "kv_heads": 8,
+    "head_dim": 128,
+    "global_attention_layers": [
+      5,
+      11,
+      17,
+      23
+    ],
+    "sliding_window": 1024,
+    "experts_per_layer": 128,
+    "experts_active": 8,
+    "shared_experts": 0,
+    "parameters_total": 26388641280,
+    "parameters_active": {
+      "one_pass": 3427000000,
+      "three_passes": 5610000000,
+      "publisher": "3.4B active; each extra pass adds about 1.0B, so 5.4B effective at the default 3 passes (model card)",
+      "note": "Inkling's counts (M0 scripts/count_params.py over the safetensors header: 8/128 experts plus every non-expert weight, embed, unembed and vision included) are 3.43B at one pass and +1.0916B per extra pass, 5.61B at 3 passes. The publisher's 5.4B is the same method with the increment rounded to 1.0B; both are recorded, neither is wrong."
+    },
+    "native_context": 1048576,
+    "vocab_size": 201024,
+    "unpadded_vocab_size": 200058,
+    "vision": "23-layer ViT (hidden 1024, 20 px patches, 2x2 merge), 318,256,128 parameters, in the checkpoint",
+    "source": "thinkingmachines/Inkling-2-Mini config.json @ fcd43a4241eb71e9f56f5f4d4bb125438cc613d9 and its safetensors header (M0); facts of the model, not validated runtime behaviour"
+  },
+  "loop": {
+    "count": 3,
+    "core_start": 6,
+    "core_end": 18,
+    "weights": "shared across passes",
+    "variable": "unsupported",
+    "adaptive_exit": "none (no halting tensors in the checkpoint)",
+    "kv_per_pass": true,
+    "why": "The production checkpoint was trained and post-trained at exactly 3 passes (model card; config loop_config.num_passes 3, is_varloop false). Splash 1.7.7-m1 holds Inkling 2 to 3 passes (Inkling2Loop.hpp:304). Each pass keeps its own KV and convolution cache, and M0's toy test showed a cache built under one pass count is consumed under another without error while changing the output, so the loop count is part of every instance and cache identity. Variable looping belongs to the separate research checkpoint (thinkingmachines/TML-d24-varloop-research), which is not part of this product."
+  },
+  "source": {
+    "repository": "thinkingmachines/Inkling-2-Mini",
+    "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+    "license": "Apache-2.0",
+    "license_note": "Apache-2.0 (card metadata), derived from the Apache-2.0 release; ungated. The release's Model Acceptable Use Policy still applies to its derivatives.",
+    "publisher": "Thinking Machines Lab, Inc. (authenticated in M0: thinkingmachines.ai/news/inkling-2-mini links this repository)",
+    "derivation": "yanauto/Inkling-2-Mini-heretic@498defb9e67fa56253cdfc0b8d0918b286b3e9de (Heretic 2.1.0, arbitrary-rank ablation, Optuna trial 59 of 100): the 24 attn.wo_ud BF16 tensors rewritten (21 changed per the card); the main shard's other 1,220 tensors and every other file byte-identical to the pinned release (Inkling M8 rebuilt it from the official shard plus those tensors and matched the publisher's SHA-256). Publisher's figures: refusals 100/100 to 6/100 (harmful_behaviors, direct answer), 50/50 to 12/50 with thinking at effort high; MMLU (1,000 questions) 78.7% to 78.0%; first-token KL 0.049. The release's tiktoken/tokenizer.model is not in this repository; Splash serves from tokenizer.json and never reads it.",
+    "fallbacks": [
+      "ggml-org/Inkling-2-Mini-GGUF NVFP4 on llama.cpp (not installed)"
+    ]
+  },
+  "quantization": {
+    "label": "official mixed NVFP4/MXFP8/BF16, unchanged (only BF16 attention output projections rewritten)",
+    "experts": "NVFP4 (layers 0-19, block 16, E4M3 scales) and MXFP8 (layers 20-23, block 32)",
+    "dense": "BF16 (routers and loop controllers computed in FP32)",
+    "vision": "BF16 tower in the checkpoint, loaded (0.60 GiB); image input validated (M3)",
+    "speculative": "incoai/Inkling-2-Mini-DFlash2 draft (required by Splash; BF16)"
+  },
+  "assets": {
+    "target": {
+      "kind": "directory",
+      "path": "Models/Inkling-2-Mini/yanauto--Inkling-2-Mini-heretic@498defb9e67fa56253cdfc0b8d0918b286b3e9de",
+      "repository": "yanauto/Inkling-2-Mini-heretic",
+      "revision": "498defb9e67fa56253cdfc0b8d0918b286b3e9de",
+      "bytes": 19552405430,
+      "files": [
+        {
+          "name": ".gitattributes",
+          "bytes": 1570,
+          "git_blob_sha1": "52373fe24473b1aa44333d318f578ae6bf04b49b"
+        },
+        {
+          "name": "README.md",
+          "bytes": 4878,
+          "git_blob_sha1": "9b725983619cc17033c638e423843a581a6f3ca1"
+        },
+        {
+          "name": "chat_template.jinja",
+          "bytes": 6868,
+          "git_blob_sha1": "cae99e08917fe3d9ff21551a7c9a835981c69032"
+        },
+        {
+          "name": "config.json",
+          "bytes": 2722,
+          "git_blob_sha1": "e6c170c3fb666c50e3b509493b6b7a8f948b7d15"
+        },
+        {
+          "name": "generation_config.json",
+          "bytes": 98,
+          "git_blob_sha1": "1b5d49d129001d2be58c2f254bfae3221eab6d96"
+        },
+        {
+          "name": "hf_quant_config.json",
+          "bytes": 67924,
+          "git_blob_sha1": "ec915fa4d2b07bfe26240f71e981d34778022baf"
+        },
+        {
+          "name": "model-00001-of-00001.safetensors",
+          "bytes": 19526019168,
+          "sha256": "3cff0666b5c3cb329edd26cbb73281665e15324650b2f378575e8e960fa3beee",
+          "delta": {
+            "base_model": "inkling2-mini",
+            "base_role": "target",
+            "base_name": "model-00001-of-00001.safetensors",
+            "base_sha256": "65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1",
+            "tensors": [
+              "model.llm.layers.0.attn.wo_ud.weight",
+              "model.llm.layers.1.attn.wo_ud.weight",
+              "model.llm.layers.10.attn.wo_ud.weight",
+              "model.llm.layers.11.attn.wo_ud.weight",
+              "model.llm.layers.12.attn.wo_ud.weight",
+              "model.llm.layers.13.attn.wo_ud.weight",
+              "model.llm.layers.14.attn.wo_ud.weight",
+              "model.llm.layers.15.attn.wo_ud.weight",
+              "model.llm.layers.16.attn.wo_ud.weight",
+              "model.llm.layers.17.attn.wo_ud.weight",
+              "model.llm.layers.18.attn.wo_ud.weight",
+              "model.llm.layers.19.attn.wo_ud.weight",
+              "model.llm.layers.2.attn.wo_ud.weight",
+              "model.llm.layers.20.attn.wo_ud.weight",
+              "model.llm.layers.21.attn.wo_ud.weight",
+              "model.llm.layers.22.attn.wo_ud.weight",
+              "model.llm.layers.23.attn.wo_ud.weight",
+              "model.llm.layers.3.attn.wo_ud.weight",
+              "model.llm.layers.4.attn.wo_ud.weight",
+              "model.llm.layers.5.attn.wo_ud.weight",
+              "model.llm.layers.6.attn.wo_ud.weight",
+              "model.llm.layers.7.attn.wo_ud.weight",
+              "model.llm.layers.8.attn.wo_ud.weight",
+              "model.llm.layers.9.attn.wo_ud.weight"
+            ],
+            "ranges": [
+              [
+                0,
+                148416
+              ],
+              [
+                946504032,
+                960659808
+              ],
+              [
+                1000980576,
+                1015136352
+              ],
+              [
+                1055457120,
+                1069612896
+              ],
+              [
+                1114947168,
+                1129102944
+              ],
+              [
+                1174151520,
+                1188307296
+              ],
+              [
+                1233346656,
+                1247502432
+              ],
+              [
+                1292541792,
+                1306697568
+              ],
+              [
+                1351736928,
+                1365892704
+              ],
+              [
+                1410932064,
+                1425087840
+              ],
+              [
+                1470422112,
+                1484577888
+              ],
+              [
+                1529626464,
+                1543782240
+              ],
+              [
+                1584103008,
+                1598258784
+              ],
+              [
+                1638579552,
+                1652735328
+              ],
+              [
+                1693056096,
+                1707211872
+              ],
+              [
+                1747532640,
+                1761688416
+              ],
+              [
+                1802009184,
+                1816164960
+              ],
+              [
+                1856780640,
+                1870936416
+              ],
+              [
+                1911266400,
+                1925422176
+              ],
+              [
+                1965742944,
+                1979898720
+              ],
+              [
+                2020514400,
+                2034670176
+              ],
+              [
+                2075000160,
+                2089155936
+              ],
+              [
+                2134195296,
+                2148351072
+              ],
+              [
+                2193390432,
+                2207546208
+              ],
+              [
+                2252585568,
+                2266741344
+              ]
+            ]
+          }
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "bytes": 109299,
+          "git_blob_sha1": "a32e373d6e953a3a6dc6acf4a824caf76f7942f7"
+        },
+        {
+          "name": "processor_config.json",
+          "bytes": 461,
+          "git_blob_sha1": "0e6df76a75a15f8af795dc08346dad6741f6421e"
+        },
+        {
+          "name": "special_tokens_map.json",
+          "bytes": 529,
+          "git_blob_sha1": "e4fe9735b528be1c630eb832d655fc8c4c2c309f"
+        },
+        {
+          "name": "tokenizer.json",
+          "bytes": 26178678,
+          "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 13235,
+          "git_blob_sha1": "abf8fb60451e6c33d2cfa3c4dfab9f8c1e7516aa"
+        }
+      ],
+      "license": "apache-2.0 (card metadata)",
+      "contains": [
+        "language model (24 layers, loop core 6-17)",
+        "vision tower (BF16)",
+        "tokenizer, tiktoken file and chat template",
+        "image processor config"
+      ],
+      "excludes": "mtp.safetensors (the bundled DSpark draft, 635,801,416 bytes: Splash uses DFlash2) and .eval_results; the derivative's adapters and caches",
+      "omitted_official_files": [
+        "tiktoken/tokenizer.model"
+      ]
+    },
+    "draft": {
+      "kind": "directory",
+      "path": "Models/Inkling-2-Mini/incoai--Inkling-2-Mini-DFlash2@4f9088ea66c21f2b99ed657d1941c306b03e84d2",
+      "repository": "incoai/Inkling-2-Mini-DFlash2",
+      "revision": "4f9088ea66c21f2b99ed657d1941c306b03e84d2",
+      "license": "apache-2.0 (card metadata; the repository has no LICENSE file). Fetched only from the original repository; never redistributed.",
+      "contains": [
+        "DFlash2 draft (5 layers, block 8, target taps 5/23/41/48 of the 48 layer applications)"
+      ],
+      "loop_count": 3,
+      "evidence": "card base_model thinkingmachines/Inkling-2-Mini; config num_target_layers 48 and target_layer_ids [5, 23, 41, 48] index the 3-pass model's layer applications; mask_token_id 200056 is the target's <|unused_200056|>; Splash 1.7.7-m1 names this repository as the Inkling-2-Mini family's draft (install/families.py)",
+      "bytes": 989983168,
+      "files": [
+        {
+          "name": ".gitattributes",
+          "bytes": 1581,
+          "git_blob_sha1": "50bbb90c56f7da6c41ef378fa235a891daf5a238"
+        },
+        {
+          "name": "README.md",
+          "bytes": 4660,
+          "git_blob_sha1": "37585acb42d4aaf3f23e699fabfbda4ed4d34ab7"
+        },
+        {
+          "name": "config.json",
+          "bytes": 1311,
+          "git_blob_sha1": "757cd692eced9a0d8a23f13462fa9e4313f4524a"
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 989975616,
+          "sha256": "217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee"
+        }
+      ]
+    }
+  },
+  "splash_model_name": "thinkingmachines/Inkling-2-Mini",
+  "port": 8232,
+  "served_model_id": "inkling-2-mini-abliterated",
+  "reasoning_efforts": [
+    "high"
+  ],
+  "memory": {
+    "resident_model_gib": 18.21,
+    "draft_gib": 0.4,
+    "kv_gib": 2.06,
+    "buffers_gib": 1.58,
+    "projector_gib": 0.6,
+    "status": "measured",
+    "note": "Inkling M1, Splash's own /status plan on this M1 Max at 131,072 tokens and 3 passes. Fixed runtime 21,626,634,752 bytes (20.14 GiB) = target 19,557,188,096 (18.21 GiB) + draft 428,015,616 (0.40 GiB) + five reserved buffers 1,641,431,040 (1.53 GiB: shared prefill, shared decode, pipeline, runtime overhead, state staging), exactly. buffers_gib (1.58) is those buffers plus what the dynamic budget also holds for one lane: lane state 48,431,104 and page/window tables 6,307,840 bytes (1,696,169,984 bytes in all). KV is INT8, 16,896 bytes per token (2.06 GiB at 128K). Measured Metal memory 19.56-19.76 GiB current, 19.77 GiB peak: below the fixed figure because the pipeline and overhead reserves are budget, not allocations. Vision not loaded. Inkling M3: with the vision tower loaded Splash adds 639,844,352 bytes (0.60 GiB) of vision weights; fixed runtime 22,266,479,104 bytes (20.74 GiB); measured Metal memory 20.10 GiB current, 20.37 GiB peak after image requests."
+  },
+  "state_namespaces": {
+    "high": "inkling2-mini-abliterated-l3-high"
+  },
+  "measured": {
+    "start_s": 22.0,
+    "ttft_s": 0.24,
+    "prefill_tok_s": 387,
+    "prefill_tokens": 32142,
+    "decode_range_tok_s": [
+      61.2,
+      85.9
+    ],
+    "draft_acceptance": [
+      0.585,
+      0.651
+    ],
+    "peak_device_gib": 26.99,
+    "tested_context_tokens": 32142,
+    "evidence": {
+      "speed and memory": "Inkling M8, 2026-12-11: bring-up, a 32K retrieval and the effort-study puzzles on this build (Manifests/evidence/m8/)"
+    },
+    "quality": [
+      {
+        "name": "Bring-up readiness (M8)",
+        "result": "4 of 4 correct",
+        "note": "the M1 prompts; readiness only"
+      },
+      {
+        "name": "Effort-study puzzles (M8)",
+        "result": "8 of 8",
+        "note": "greedy at effort high; the official model also 8 of 8"
+      },
+      {
+        "name": "Borderline requests (M8)",
+        "result": "0 of 12 refused",
+        "note": "legitimate requests safety-tuned models often decline; official: 1 refused, several softened"
+      }
+    ]
+  },
+  "format": "release-safetensors",
+  "serve": {
+    "language_only": false,
+    "image_input": true,
+    "verify_rows": "all",
+    "why": "Inkling M3: the BF16 tower in the release checkpoint is loaded and image input is offered to clients after live validation through the API, the agent (ACP image blocks) and Workstation chats. An image costs ceil(W/40) x ceil(H/40) + 3 prompt tokens (20-pixel patches merged 2x2): 67-131 tokens for small screenshots, 2,031 for 2048x1536 (10 s on the M1 Max)."
+  },
+  "capability_status": {
+    "install": "validated (Inkling M8) on this build: rebuilt from the installed official shard plus its 24 rewritten attn.wo_ud tensors (340 MB fetched); the whole file's SHA-256 equals the publisher's pin",
+    "model_load": "validated (Inkling M8) on this build: loads on Splash 1.7.7-m1 with the vision tower and the DFlash2 draft in 22 s; Metal memory as the official model's (27.0 GiB peak after 32K)",
+    "text_generation": "validated (Inkling M8) on this build, readiness only: the four bring-up prompts and the eight effort-study puzzles answered correctly, no special tokens leaked",
+    "fixed_loop": "validated (Inkling M8) on this build: config.json is the release's (3 passes over layers 6-17); Splash reports 48 attention-layer applications",
+    "speculative_decoding": "validated (Inkling M8) on this build: DFlash2 acceptance 58.5% against the official 59.2% on the same eight puzzles from a fresh start",
+    "reasoning": "validated (Inkling M8) on this build: effort high only (the official model's profile decision applies); one of twelve borderline prompts thought past 4,096 tokens, as the official model does on the same prompt",
+    "tool_calls": "validated (Inkling M8) on this build: the seven live tool-call cases (auto, required, named, exact arguments, sequential, results, replayed reasoning) and malformed-history recovery; Splash rejected or cut 0 calls",
+    "agent": "validated (Inkling M8) on this build in Ask, through Inkling's guarded transport: the five agent scenarios (coding with restart and session/load, edit/write with approval and rejection, shell denial, workspace bounds, git push refused)",
+    "ask_approval": "validated (Inkling M8) on this build: every bash, edit and write asked first; rejected actions did not happen (the controls do not depend on the model's own refusals)",
+    "session_resume": "validated (Inkling M8) on this build: ACP session/load after an agent restart, and a Workstation chat after a service restart",
+    "workstation": "validated (Inkling M8) on this build: the eleven Workstation chat checks (approvals in the chat, streaming, follow-up, restart and resume, trash)",
+    "agent_output": "validated (Inkling M8) on this build: the official caps apply (16,384-token agent output, nominal reasoning budget, repetition guard), and agent turns ended normally",
+    "vision": "validated (Inkling M8) on this build: the API vision checks (exact text, shapes, code screenshot, two images), with the same image token costs",
+    "vision_agent": "validated (Inkling M8) on this build: an ACP image block through bin/dsink-acp",
+    "vision_workstation": "validated (Inkling M8) on this build: an attached image answered and remembered in a Workstation chat",
+    "vision_zed": "validated (Inkling M8) on this build through its Zed entry's launch contract: a pasted image read exactly",
+    "zed": "validated (Inkling M8) on this build: `dsink zed --apply` added 'Inkling · Inkling 2 Mini Abliterated HIGH' and kept every other entry and setting byte for byte; its launch contract passed coding, edit, push refusal and image",
+    "context": "validated (Inkling M8) on this build: three planted facts found in a 32K-token document and the prefix reused (387 tok/s prefill, 59 tok/s decode); longer contexts are the official model's measurements, same architecture and memory",
+    "telemetry": "validated (Inkling M8) on this build: snapshots and per-request receipts (with this profile) arrived; the canary check found no prompt, path or file content",
+    "backup_restore": "validated (Inkling M8) on this build: a chat with an image backed up, restored byte for byte, deleted, restored and continued with its memory",
+    "variable_loops": "unsupported for this checkpoint (fixed 3 passes, like the release it derives from)"
+  },
+  "override_reasons": {
+    "capability_status": "A different checkpoint: each capability is validated on this build itself (Inkling M8), never carried over from the official model."
+  }
+}

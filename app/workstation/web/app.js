@@ -113,7 +113,10 @@ function show(view) {
 
 /* -------------------------------------------------------------------- run */
 /* One-line guidance per model; the numbers next to it come from the catalog's measurements. */
-const GUIDE = { "inkling2-mini": "DwarfStar Inkling's one model: Inkling 2 Mini at a fixed 3 loop passes, with tools, the coding agent and images." };
+const GUIDE = {
+  "inkling2-mini": "The default: the official Inkling 2 Mini at a fixed 3 loop passes, with tools, the coding agent and images.",
+  "inkling2-mini-abliterated": "The same model with its refusals removed (a community build). It does not refuse reliably; Inkling's approvals and sandbox still apply.",
+};
 /* Inkling offers one reasoning effort (M2 effort study): the chat template's own default. */
 const LEVELS = {
   high: "Effort 0.9, the model's own default. Other efforts measured no better; xhigh can run away.",
