@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[3]
@@ -39,11 +40,8 @@ def main(fixtures, evidence):
         data = base64.b64encode((fixtures / "shapes.png").read_bytes()).decode()
         accepted = call("POST", f"/api/chats/{chat['id']}/messages", {"text": "Which shape and colour is on the left of this image? One short sentence.",
                                                                      "images": [{"mimeType": "image/png", "data": data}]})
-        first = turn.__wrapped__(chat["id"]) if hasattr(turn, "__wrapped__") else None
-        from workstation_chats import call as c2
-        import time
-        while True:
-            value = c2("GET", f"/api/chats/{chat['id']}")
+        while True:  # the first turn needs no approvals; wait for its reply
+            value = call("GET", f"/api/chats/{chat['id']}")
             if not value.get("progress") and value["chat"]["messages"] and value["chat"]["messages"][-1]["role"] in ("assistant", "error"):
                 break
             time.sleep(0.5)
