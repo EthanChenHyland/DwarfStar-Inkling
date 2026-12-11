@@ -165,8 +165,9 @@ class PolicyTests(unittest.TestCase):
                 self.assertNotIn(inherited, text, key)
         self.assertTrue(status["variable_loops"].startswith("unsupported"))
         self.assertTrue(status["telemetry"].startswith("validated (Inkling M5)"))
-        for key in ("context",):
-            self.assertTrue(status[key].startswith("unvalidated"), key)
+        for key, text in status.items():  # 0.1.0: every capability is validated on Inkling, except the loop research
+            if key != "variable_loops":
+                self.assertTrue(text.startswith("validated (Inkling M"), f"{key}: {text[:60]}")
 
     def test_the_policy_is_inklings(self):
         policy = catalog.policy()["model_defaults"]

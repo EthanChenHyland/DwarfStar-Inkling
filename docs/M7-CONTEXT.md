@@ -1,0 +1,59 @@
+# M7: long contexts and reliability
+
+Date: 2026-12-11. Evidence lives in `~/AI/DwarfStar-Inkling/Manifests/evidence/m7/`. Measured on one Apple M1 Max
+(64 GiB) with the vision tower loaded and the 131,072-token context configured (INT8 KV, 16,896 B/token at 3 passes).
+
+## Context ladder (`scripts/validate/context_ladder.py`)
+
+Each document is synthetic, deterministic and non-repeating, with three facts planted at 10%, 50% and 90%. Two requests
+were sent, both greedy at effort high:
+* one asking for all three facts;
+* a second question on the same document, to measure prefix reuse.
+
+| Prompt tokens | Prefill | Prefill rate | Decode rate | Facts found | Second question: reused / time | Metal after |
+|---:|---:|---:|---:|:-:|---:|---:|
+| 7,956 | 18.3 s | 435 tok/s | 50.9 tok/s | 3/3 | 4,096 / 11.7 s | 23.5 GiB |
+| 32,142 | 87.1 s | 369 tok/s | 51.6 tok/s | 3/3 | 28,672 / 13.5 s | 24.2 GiB |
+| 64,356 | 203.8 s | 316 tok/s | 46.9 tok/s | 3/3 | 61,440 / 13.9 s | 25.5 GiB |
+| 123,850 | 447.0 s | 270 tok/s | 42.9 tok/s | 3/3 | 118,784 / 27.4 s | 27.7 GiB |
+
+* **Retrieval:** every rung found all three facts, and every second question was answered correctly. Every request
+  ended with `stop`.
+* **Prefix reuse:** Splash reuses the shared prefix in 4,096-token blocks. A follow-up on a 124K document takes about
+  27 s instead of about 7.5 minutes.
+* **Memory:** Splash's Metal memory grows with the longest context served, from 20.1 GiB at load to 27.7 GiB at 124K.
+  That is well under the 51.84 GiB Metal working set and the measured safe limit.
+* **Scope:** this is a retrieval and stability check, not a long-context quality benchmark.
+
+## Reliability
+
+* **Start:**
+  * cold 26.1 s and warm 10.8-14 s text-only (M1);
+  * 22.0 s with the vision tower (M3).
+* **Restart and resume:** an agent restart followed by `session/load` (M2 and M4), a Workstation service restart (M2),
+  and a chat restored from backup (M6) all resumed the same agent session.
+* **Malformed tool calls:** recovery after a malformed call, and Splash rejecting none of 7 live calls (M2).
+* **Agent endurance** (`scripts/validate/agent_endurance.py`): one Ask session of eight consecutive turns built and
+  changed a small project, and asked for 18-19 approvals. The work covered:
+  * a class;
+  * tests;
+  * error handling;
+  * a JSON round trip;
+  * a rename across code and tests;
+  * a README.
+
+  All eight turns ended normally, in 3.1-3.3 minutes, with conversations up to 65K tokens. The 20 tests passed and no
+  agent process was left.
+
+## Memory over a session
+
+Splash keeps finished requests' KV pages as prefix cache. They sit in a pool its memory governor bounds (`memory_governor`
+in `/status`). Splash's Metal memory therefore rises with the context served and is returned only when the model stops.
+* **Measured:** 20.1 GiB at load; 27.7 GiB after the 124K rung; 29.0 → 30.6 GiB across the endurance session.
+* **The governor at the end:** 31.3 GiB charged of its 50.8 GiB limit, with 19.5 GiB of headroom and 0 reservations
+  denied. The limit sits below the 51.84 GiB Metal working set.
+* **The host:** 45% of memory free and 0 swapouts.
+
+The first endurance run's check required growth under 1 GiB. It failed at 1.27 GiB, and that check was wrong for a
+prefix-caching pool. The check is now the governor's bound, which held in both runs. Inkling sets no `--max-memory`,
+like Q4 before it. Running other memory-heavy work alongside a long session competes with that pool.
