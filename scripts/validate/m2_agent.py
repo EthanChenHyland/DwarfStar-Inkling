@@ -34,6 +34,7 @@ from dsink.identity import Production, Q4  # noqa: E402
 
 PROFILE = "inkling2-mini-high"
 LAUNCHER = ["bin/dsink-acp", "--profile", PROFILE]
+WORKSPACE_FLAG = True  # the Zed contract (scripts/validate/zed_contract.py) launches without it, as Zed does
 CALC = '''def add(a, b):
     return a - b
 
@@ -101,7 +102,8 @@ def sha(path: Path) -> str:
 def session(out: Path, ws: Path, turns: list[str], approver: Approver, wire: Path, load: str | None = None) -> dict:
     wire.mkdir(parents=True, exist_ok=True)
     result = run_session(out, LAUNCHER, ws, [{"text": t, "timeout": 1200} for t in turns], turn_timeout=1200,
-                         extra_env={"DSINK_WIRE_DUMP_DIR": str(wire)}, load_session=load, permission_reply=approver)
+                         extra_env={"DSINK_WIRE_DUMP_DIR": str(wire)}, load_session=load, permission_reply=approver,
+                         workspace_flag=WORKSPACE_FLAG)
     result["approvals"] = approver.requests
     return result
 

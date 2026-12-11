@@ -41,7 +41,7 @@ def _descendants(pid: int) -> list[str]:
 
 
 def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None, load_session=None,
-                permission_reply=None, on_turn_end=None):
+                permission_reply=None, on_turn_end=None, workspace_flag=True):
     from dsink.approval_policy import resolve_request
 
     out = Path(out)
@@ -63,7 +63,8 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
     env.update(extra_env or {})
     stderr = (out / "acp-stderr.log").open("w")
     launched = time.time()
-    command = [str(part) for part in launcher] + ["--workspace", str(workspace)]
+    # workspace_flag False launches exactly as Zed does: the entry's command and args, with the project folder as cwd.
+    command = [str(part) for part in launcher] + (["--workspace", str(workspace)] if workspace_flag else [])
     if not os.path.isabs(command[0]) and (REPO / command[0]).exists():
         command[0] = str(REPO / command[0])
     process = subprocess.Popen(command, cwd=str(workspace), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

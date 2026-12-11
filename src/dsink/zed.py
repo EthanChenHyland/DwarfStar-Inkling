@@ -31,8 +31,9 @@ from dsink.paths import BACKUPS, CODE
 
 SETTINGS = Path.home() / ".config/zed/settings.json"
 PREFIX = ZED_PREFIX
-# Inkling's Zed entries are not validated yet (M1): the real settings are never written; `--settings` with a copy only.
-REAL_SETTINGS_WRITES_ENABLED = False
+# Inkling M4: only the explicit `dsink zed --apply` writes the real settings, replacing only 'Inkling · ' entries
+# (DwarfStar's and Q4's are kept byte for byte; a dated backup is kept first).
+REAL_SETTINGS_WRITES_ENABLED = True
 
 assert not any(PREFIX.startswith(p) or p.startswith(PREFIX) for p in FROZEN_ZED_PREFIXES), "Zed prefixes overlap"
 

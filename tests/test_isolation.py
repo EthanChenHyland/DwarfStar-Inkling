@@ -250,10 +250,6 @@ class ZedTests(unittest.TestCase):
             before = json.loads(settings.read_text())
             with mock.patch.object(zed, "SETTINGS", settings), mock.patch.object(zed, "BACKUPS", Path(folder) / "backups"), \
                     mock.patch("builtins.print"):
-                self.assertEqual(zed.main(["--apply"]), 1)  # M1: writing Zed's settings is disabled
-                self.assertEqual(json.loads(settings.read_text()), before)
-            with mock.patch.object(zed, "SETTINGS", settings), mock.patch.object(zed, "BACKUPS", Path(folder) / "backups"), \
-                    mock.patch.object(zed, "REAL_SETTINGS_WRITES_ENABLED", True), mock.patch("builtins.print"):
                 self.assertEqual(zed.main(["--apply"]), 0)
                 self.assertEqual(zed.main(["--apply"]), 0)  # idempotent: still one Inkling entry
             after = json.loads(settings.read_text())

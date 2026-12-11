@@ -299,8 +299,17 @@ class Zed(unittest.TestCase):
         for name in ("DwarfStar Cyber LOW", "Q4 · Qwen4-35B-A3B HIGH", "Q4 · Qwen4-35B-A3B Abliterated XHIGH", "Other"):
             self.assertFalse(zed.ours(name), name)
 
-    def test_the_reserved_prefix_is_never_written_in_m1(self):
-        self.assertFalse(zed.REAL_SETTINGS_WRITES_ENABLED)
+    def test_apply_keeps_every_other_entry_and_setting_byte_for_byte(self):
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Path(folder) / "settings.json"
+            others = {"theme": "x", "agent_servers": {"DwarfStar Cyber LOW": {"command": "p"}, "Q4 \u00b7 Qwen4-35B-A3B HIGH": {"command": "q"}}}
+            settings.write_text(json.dumps(others, indent=2) + "\n")
+            before = settings.read_text()
+            zed.apply(settings, backups=Path(folder) / "b")
+            after = json.loads(settings.read_text())
+            self.assertEqual([k for k in after["agent_servers"] if not zed.ours(k)], list(others["agent_servers"]))
+            stripped = {**after, "agent_servers": {k: v for k, v in after["agent_servers"].items() if not zed.ours(k)}}
+            self.assertEqual(json.dumps(stripped, indent=2) + "\n", before)
 
 
 class DownloadPlan(unittest.TestCase):

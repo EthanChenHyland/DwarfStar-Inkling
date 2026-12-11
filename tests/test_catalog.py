@@ -132,10 +132,10 @@ class EditorEntriesTests(unittest.TestCase):
             self.assertTrue(value["command"].endswith("bin/dsink-acp"))
             self.assertEqual(value["args"], ["--profile", f"inkling2-mini-{effort}"])
 
-    def test_the_real_zed_settings_are_never_written_in_m1(self):
-        self.assertFalse(zed.REAL_SETTINGS_WRITES_ENABLED)
-        with self.assertRaises(zed.RealZedSettingsDisabled):
-            zed.apply(zed.SETTINGS)
+    def test_only_the_explicit_apply_writes_the_real_zed_settings(self):
+        self.assertTrue(zed.REAL_SETTINGS_WRITES_ENABLED)  # M4: enabled for `dsink zed --apply` only
+        from dsink import setup
+        self.assertNotIn("zed.apply", Path(setup.__file__).read_text())
 
     def test_apply_replaces_only_inkling_entries(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -165,7 +165,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertNotIn(inherited, text, key)
         self.assertTrue(status["variable_loops"].startswith("unsupported"))
         self.assertTrue(status["telemetry"].startswith("deferred"))
-        for key in ("zed", "context", "backup_restore"):
+        for key in ("context", "backup_restore"):
             self.assertTrue(status[key].startswith("unvalidated"), key)
 
     def test_the_policy_is_inklings(self):

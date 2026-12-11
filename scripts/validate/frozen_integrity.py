@@ -126,6 +126,20 @@ def zed_entries(text: str) -> dict:
     return entries
 
 
+def without_inkling(text: str) -> str:
+    """SHA-256 of the settings as Inkling's `dsink zed --apply` writes them (JSON, indent 2), with every 'Inkling · '
+    entry removed: equal to the file's own SHA-256 when no Inkling entry exists and the file is in that form. The Zed
+    check compares this, so adding or replacing Inkling's own entries is not a change to anything else in the file."""
+    try:
+        document = json.loads(text)
+    except ValueError:
+        return hashlib.sha256(text.encode()).hexdigest()
+    servers = document.get("agent_servers")
+    if isinstance(servers, dict):
+        document["agent_servers"] = {k: v for k, v in servers.items() if not k.startswith("Inkling \u00b7 ")}
+    return hashlib.sha256((json.dumps(document, indent=2) + "\n").encode()).hexdigest()
+
+
 def heavy(processes: str) -> list[str]:
     return sorted(line.strip() for line in processes.splitlines()
                   if re.search(r"-m server\.server|/engine/splash|llama-server|mlx_(lm|vlm)\.server|ollama (serve|runner)", line))
@@ -147,7 +161,13 @@ def snapshot() -> dict:
                             "executable_sha256": sha(app / "Contents/MacOS" / executable) if (app / "Contents/MacOS" / executable).exists() else None}
         snap["products"][name] = entry
     text = ZED.read_text(encoding="utf-8") if ZED.exists() else ""
-    snap["zed"] = {"sha256": hashlib.sha256(text.encode()).hexdigest(), "entries": zed_entries(text)}
+    try:
+        values = {name: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+                  for name, value in (json.loads(text).get("agent_servers") or {}).items()}
+    except ValueError:
+        values = None
+    snap["zed"] = {"sha256": hashlib.sha256(text.encode()).hexdigest(), "entries": zed_entries(text), "entry_values": values,
+                   "without_inkling_sha256": without_inkling(text)}
     snap["shared"] = {str(t): walk(t) for t in SHARED_TREES}
     snap["launchctl"] = sorted(l for l in run(["launchctl", "list"]).splitlines() if re.search(r"dwarfstar|dsq4|dsink|q4", l, re.I))
     snap["tcp_listen"] = sorted({l.split()[8] for l in run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN"]).splitlines()[1:] if len(l.split()) > 8})
@@ -174,9 +194,14 @@ def compare(before: dict, after: dict) -> tuple[bool, list[str]]:
             ok &= not (added or removed or changed)
             lines.append(f"{name} {tree}: {len(x)} entries; added {len(added)}, removed {len(removed)}, changed {len(changed)}")
             lines += [f"   {mark} {k}" for mark, items in (("+", added), ("-", removed), ("~", changed)) for k in items[:40]]
-    same = before["zed"] == after["zed"]
+    rest = lambda z: z.get("without_inkling_sha256", z["sha256"])  # noqa: E731
+    def others(z):  # each non-Inkling entry by its parsed value where both snapshots have it, else by name
+        if z.get("entry_values") is not None and before["zed"].get("entry_values") is not None and after["zed"].get("entry_values") is not None:
+            return {n: d for n, d in z["entry_values"].items() if not n.startswith("Inkling \u00b7 ")}
+        return sorted(n for n in z["entries"] if not n.startswith(("Inkling ", "Inkling \u00b7")))
+    same = rest(before["zed"]) == rest(after["zed"]) and others(before["zed"]) == others(after["zed"])
     ok &= same
-    lines.append(f"zed settings: {'IDENTICAL' if same else 'DIFFERENT'} ({len(after['zed']['entries'])} entries: "
+    lines.append(f"zed settings outside Inkling's entries: {'IDENTICAL' if same else 'DIFFERENT'} ({len(after['zed']['entries'])} entries: "
                  f"{sum(1 for n in after['zed']['entries'] if n.startswith('DwarfStar '))} DwarfStar, "
                  f"{sum(1 for n in after['zed']['entries'] if n.startswith('Q4 '))} Q4, "
                  f"{sum(1 for n in after['zed']['entries'] if n.startswith('Inkling '))} Inkling)")

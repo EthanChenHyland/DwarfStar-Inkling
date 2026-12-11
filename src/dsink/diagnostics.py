@@ -299,7 +299,7 @@ DEFERRED = (
     ("ask_approval", "Ask approvals", "agent milestone"),
     ("session_resume", "session resume", "agent milestone"),
     ("workstation", "Workstation text chats", "Workstation milestone"),
-    ("zed", "Zed entries ('Inkling · ' reserved)", "editor milestone"),
+    ("zed", "Zed entry ('Inkling · ')", "editor milestone"),
     ("telemetry", "telemetry", "telemetry milestone"),
     ("backup_restore", "backup and restore", "release milestone"),
     ("context", "long-context validation", "long-context study"),
@@ -408,7 +408,7 @@ def _integrations() -> list[dict]:
                                f"the {len(zed.entries())} Inkling entries match the catalog and run the Inkling checkout at {safe_path(Path(entries['bound_to']))} "
                                "(`bin/dsink zed --apply` here would point them at this checkout)" if entries.get("bound_to") else
                                f"not applied to the Zed settings ({', '.join(entries['missing'] + entries['different'] + entries['obsolete']) or 'entries differ'})",
-                               "Deferred to the editor milestone: Inkling's Zed entries are not validated and `dsink zed --apply` refuses the real settings in M1."))
+                               "Run `bin/dsink zed --apply`: it replaces only the 'Inkling · ' entries and keeps a backup of the settings."))
         except (OSError, ValueError):
             rows.append(_check("Integrations", "Zed agent entries", "pending", "no Zed settings file", "Open Zed once, then run `bin/dsink zed --apply`."))
     capabilities = {}
