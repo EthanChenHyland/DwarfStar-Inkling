@@ -15,7 +15,7 @@
     "splash-m1-1.7.7-m1": {
       "kind": "splash",
       "release": "1.7.7-m1",
-      "install_state": "not_installed",
+      "install_state": "installed",
       "description": "Stock Splash-m1 1.7.7-m1, which serves Inkling 2 Mini natively (layout Inkling2LoopLayout, family Inkling-2-Mini, fixed 3 passes). directory is relative to the assets root, home to the data root (per instance key).",
       "directory": "Runtimes/splash-m1-1.7.7-m1",
       "home": "runtime/splash-home",

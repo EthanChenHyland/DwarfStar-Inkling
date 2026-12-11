@@ -13,10 +13,10 @@
       "min_p": 0.0
     },
     "cache": {
-      "k_cache_dtype": "runtime default",
-      "v_cache_dtype": "runtime default",
-      "kv_bytes_per_token": 32768,
-      "kv_bytes_per_token_source": "M0 estimate at 3 passes: 8 full-attention KV slots x 2 (K,V) x 8 heads x 128 x 2 bytes (BF16) = 32 KiB/token; sliding layers are capped at 1,024 tokens. Replaced by Splash's /status plan when measured.",
+      "k_cache_dtype": "INT8",
+      "v_cache_dtype": "INT8",
+      "kv_bytes_per_token": 16896,
+      "kv_bytes_per_token_source": "measured (Inkling M1): Splash's plan for Inkling 2 Mini at 3 passes, INT8 KV with float32 scales: 540,672-byte pages of 32 tokens (16,896 bytes per token for the 8 full-attention slots; sliding layers use a 1,024-token window table)",
       "identity": "every reusable cache (Splash's prepared-model data, its SSD KV spill, its home) lives under the model instance key, which includes the loop count (catalog.instance_identity); caches of different pass counts can never mix",
       "policy": "Splash-m1's KV cache with prefix reuse within the running process; nothing is shared across instance keys"
     },
@@ -66,10 +66,10 @@
       "chats"
     ],
     "capability_status": {
-      "install": "pending: not acquired yet",
-      "model_load": "pending",
-      "text_generation": "pending",
-      "fixed_loop": "pending: 3 passes fixed by the catalog and the runtime; confirmed at load",
+      "install": "validated (Inkling M1): Inkling's own Splash 1.7.7-m1 (published engine/metallib hashes matched) and the pinned target (13 files) and DFlash2 draft (4 files), every file re-hashed against the catalog (dsink model verify --full)",
+      "model_load": "validated (Inkling M1): the official release checkpoint loads on Splash 1.7.7-m1, text only, 131,072-token context, Splash reporting 48 attention-layer applications (3 passes); cold start 26.1 s, warm 10.8 s; Metal memory 19.8 GiB peak",
+      "text_generation": "validated (Inkling M1), readiness only: greedy arithmetic, factual and code prompts and a 2,119-token prompt answered correctly, reasoning and answer channels separate, no special tokens leaked, no repetition; not a quality benchmark",
+      "fixed_loop": "validated (Inkling M1): catalog, generated runtime.json, the installed checkpoint's loop_config and Splash's own plan (48 layer applications) all agree on 3 passes over layers 6-17",
       "tool_calls": "unvalidated",
       "reasoning": "unvalidated: the chat template's reasoning_effort (none 0.0 … xhigh 0.99, default 0.9); 'none' still reasons briefly (model card)",
       "agent": "unvalidated (later milestone; approval default Ask)",
@@ -79,7 +79,7 @@
       "vision_zed": "unvalidated",
       "workstation": "unvalidated",
       "zed": "unvalidated: 'Inkling · ' prefix reserved, no entries written",
-      "speculative_decoding": "pending: required by Splash; Inkling-specific DFlash2 draft (incoai/Inkling-2-Mini-DFlash2)",
+      "speculative_decoding": "validated (Inkling M1), readiness only: incoai/Inkling-2-Mini-DFlash2 loaded with the target; 64.8-66.6% of drafted tokens accepted on the bring-up prompts; not tuned",
       "context": "unvalidated: 131072 configured; long-context quality untested",
       "telemetry": "deferred",
       "backup_restore": "unvalidated",

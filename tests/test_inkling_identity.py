@@ -331,7 +331,7 @@ class DoctorClassification(unittest.TestCase):
         self.assertEqual(self.level("instance identity"), "ok")
 
     def test_unvalidated_and_deferred_items_are_pending_never_ready(self):
-        for suffix in ("model load", "basic text inference", "DFlash2 speculative decoding", "tool calls", "coding agent",
+        for suffix in ("tool calls", "coding agent",
                        "Workstation chats", "telemetry", "backup and restore", "long-context validation", "loop research",
                        "vision (model)", "reasoning profiles", "agent integration"):
             self.assertEqual(self.level(suffix), "pending", suffix)
@@ -341,17 +341,29 @@ class DoctorClassification(unittest.TestCase):
             self.skipTest("an agent copy is installed under these roots")
         for name in ("Oh My Pi agent (Inkling's own copy)", "Agent sources link", "Agent approval scoping"):
             self.assertEqual(self.rows[name]["level"], "pending", name)
+        for suffix in ("agent output ceiling", "agent edit tool", "agent history"):
+            self.assertNotEqual(self.level(suffix), "ok", suffix)  # never ready while the agent is deferred
 
-    def test_a_validated_status_is_ready(self):
+    def test_model_load_and_text_are_ready_only_when_validated_and_installed(self):
+        status = catalog.model("inkling2-mini")["capability_status"]
+        self.assertTrue(status["model_load"].startswith("validated (Inkling M1)"))  # recorded by the M1 bring-up
+        # These temporary roots hold no model: the validation is recorded, but nothing is ready here.
+        self.assertEqual(self.level("model load"), "pending")
+        installed = {"ok": True, "model": "inkling2-mini", "roles": {"target": {"problems": []}, "draft": {"problems": []}}}
+        with mock.patch("dsink.acquire.verify_model", return_value=installed), \
+                mock.patch.object(instance, "loop_check", return_value={"ok": True, "detail": "3 passes over layers 6-17"}):
+            rows = {r["name"]: r for r in diagnostics.checks()}
+        for suffix in ("model load", "basic text inference", "DFlash2 speculative decoding", "fixed loop configuration"):
+            self.assertEqual(next(r["level"] for n, r in rows.items() if n.endswith(suffix)), "ok", suffix)
         real = catalog.models
 
-        def validated():
+        def unvalidated():
             value = copy.deepcopy(real())
-            value["inkling2-mini"]["capability_status"]["model_load"] = "validated (Inkling M1): example"
+            value["inkling2-mini"]["capability_status"]["model_load"] = "pending"
             return value
-        with mock.patch.object(catalog, "models", validated):
+        with mock.patch("dsink.acquire.verify_model", return_value=installed), mock.patch.object(catalog, "models", unvalidated):
             rows = {r["name"]: r for r in diagnostics.checks()}
-        self.assertEqual(next(r["level"] for n, r in rows.items() if n.endswith("model load")), "ok")
+        self.assertEqual(next(r["level"] for n, r in rows.items() if n.endswith("model load")), "pending")
 
 
 if __name__ == "__main__":

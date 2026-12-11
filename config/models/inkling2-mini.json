@@ -6,7 +6,7 @@
   "short_name": "Inkling-2-Mini",
   "summary": "DwarfStar Inkling's one model: Thinking Machines' Inkling 2 Mini, the official release checkpoint (mixed NVFP4/MXFP8/BF16, its native precision) at a pinned revision, served by Inkling's own Splash 1.7.7-m1 with the Inkling-specific DFlash2 draft. Looped MoE: layers 6-17 run exactly 3 passes. Nothing is validated until Inkling measures it.",
   "default": true,
-  "install_state": "not_installed",
+  "install_state": "installed",
   "architecture": {
     "name": "Inkling 2 Mini",
     "model_type": "inkling2_loop",
@@ -202,13 +202,13 @@
     "xhigh"
   ],
   "memory": {
-    "resident_model_gib": 18.19,
-    "draft_gib": 0.92,
-    "kv_gib": 4.16,
-    "buffers_gib": 4.0,
+    "resident_model_gib": 18.21,
+    "draft_gib": 0.4,
+    "kv_gib": 2.06,
+    "buffers_gib": 1.58,
     "projector_gib": 0.0,
-    "status": "estimate",
-    "note": "M0 memory model at 128K and 3 passes: 8 full-attention KV slots (layers 5 and 23 once, 11 and 17 three times) x 32 KiB/token in BF16 (4.0 GiB) plus 40 sliding slots capped at 1,024 tokens (0.16 GiB); vision tower not loaded (--language-only). Replaced by Splash's own /status plan when measured."
+    "status": "measured",
+    "note": "Inkling M1: Splash's own /status plan on this M1 Max at 131,072 tokens and 3 passes: target 19,557,188,096 bytes, draft 428,015,616, lane/prefill/decode/pipeline/overhead/staging/page/window buffers 1.69 GiB, INT8 KV 16,896 bytes per token (2.06 GiB at 128K); fixed runtime 21,626,634,752 bytes; measured Metal memory 19.56-19.76 GiB current, 19.77 GiB peak after the bring-up requests. Vision not loaded."
   },
   "state_namespaces": {
     "none": "inkling2-mini-l3-none",
@@ -218,7 +218,35 @@
     "high": "inkling2-mini-l3-high",
     "xhigh": "inkling2-mini-l3-xhigh"
   },
-  "measured": {},
+  "measured": {
+    "start_s": 10.8,
+    "cold_load_s": 26.1,
+    "ttft_s": 0.23,
+    "prefill_tok_s": 446,
+    "prefill_tokens": 2119,
+    "decode_tok_s": 74,
+    "decode_range_tok_s": [
+      61.5,
+      80.0
+    ],
+    "draft_acceptance": [
+      0.648,
+      0.666
+    ],
+    "peak_device_gib": 19.77,
+    "peak_host_rss_gib": 2.33,
+    "served_context_tokens": 131072,
+    "evidence": {
+      "bring-up": "Inkling M1, 2026-12-11, two starts (cold then warm), greedy, reasoning_effort low, one request at a time, on Splash 1.7.7-m1 with the DFlash2 draft (Manifests/evidence/m1/bringup-run1.json, bringup.json; docs/M1-BRINGUP.md)"
+    },
+    "quality": [
+      {
+        "name": "Bring-up readiness (M1)",
+        "result": "4 of 4 correct",
+        "note": "arithmetic, factual, short code (is_prime checked on 16 values) and a 2,119-token lookup; readiness only, not a benchmark"
+      }
+    ]
+  },
   "format": "release-safetensors",
   "serve": {
     "language_only": true,

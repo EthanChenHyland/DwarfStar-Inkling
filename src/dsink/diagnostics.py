@@ -278,6 +278,14 @@ def _installation() -> list[dict]:
                            if generated == {history} else f"profiles disagree: {sorted(map(str, generated))}",
                            "Run `bin/dsink generate` (docs/M10-HARDENING.md)."))
         rows += _inkling_rows(model_id, model, tower_installed)
+        # The agent's generated configuration rows above say the configuration is well-formed; until Inkling's own agent
+        # copy is installed and validated (agent milestone) none of it is ready to use.
+        if not paths.omp().exists():
+            for row in rows:
+                if row["level"] == "ok" and row["name"].endswith(("agent output ceiling", "repetition guard", "agent edit tool", "agent history")):
+                    row["level"] = "pending"
+                    row["detail"] = "configured (inherited from Q4, unvalidated on Inkling); the agent is deferred: " + row["detail"]
+                    row["remedy"] = "Deferred to the agent milestone (re-measure these Q4 settings on Inkling 2 Mini)."
         drift = instance.check(model_id)
         rows.append(_check("Models", f"{model['short_name']} generated configuration", "ok" if not drift else "error",
                            "matches the catalog" if not drift else "; ".join(drift), f"Run `bin/dsink generate --model {model_id}`."))
@@ -293,7 +301,7 @@ DEFERRED = (
     ("telemetry", "telemetry", "telemetry milestone"),
     ("backup_restore", "backup and restore", "release milestone"),
     ("context", "long-context validation", "long-context study"),
-    ("variable_loops", "loop research", "a separate research lane (not this checkpoint)"),
+    ("variable_loops", "loop research", "separate research lane (not this checkpoint)"),
 )
 
 
@@ -318,13 +326,16 @@ def _inkling_rows(model_id: str, model: dict, target_installed: bool) -> list[di
     rows.append(_check("Models", f"{name} instance identity", "ok", f"{instance.instance_key(model_id)} (loop count included; "
                        "Splash data, home and SSD cache live under this key)"))
     for key, label in (("model_load", "model load"), ("text_generation", "basic text inference"), ("speculative_decoding", "DFlash2 speculative decoding")):
+        # Ready only where the validation is recorded AND the validated files are installed under these roots.
         text = status.get(key, "")
-        rows.append(_check("Models", f"{name} {label}", "ok" if text.startswith("validated") else "pending", text or "not validated",
+        ready = text.startswith("validated") and target_installed
+        rows.append(_check("Models", f"{name} {label}", "ok" if ready else "pending",
+                           (text if ready else (text + " — not installed under these roots" if text.startswith("validated") else text)) or "not validated",
                            "Start the model (`bin/dsink runtime start`) and run the bring-up checks (scripts/validate/bringup.py)."))
     for key, label, owner in DEFERRED:
         text = status.get(key, "") or "unvalidated"
         rows.append(_check("Deferred", f"{name} {label}", "ok" if text.startswith("validated") else "pending",
-                           text if text.startswith("validated") else f"{text} — deferred to the {owner}"))
+                           text if text.startswith("validated") else f"{text} (owner: {owner})"))
     return rows
 
 
@@ -384,7 +395,7 @@ def _integrations() -> list[dict]:
                                f"the {len(zed.entries())} Inkling entries match the catalog and run the Inkling checkout at {safe_path(Path(entries['bound_to']))} "
                                "(`bin/dsink zed --apply` here would point them at this checkout)" if entries.get("bound_to") else
                                f"not applied to the Zed settings ({', '.join(entries['missing'] + entries['different'] + entries['obsolete']) or 'entries differ'})",
-                               "Run `bin/dsink zed --apply`: it replaces only the 'Inkling · ' entries and keeps a backup of the settings."))
+                               "Deferred to the editor milestone: Inkling's Zed entries are not validated and `dsink zed --apply` refuses the real settings in M1."))
         except (OSError, ValueError):
             rows.append(_check("Integrations", "Zed agent entries", "pending", "no Zed settings file", "Open Zed once, then run `bin/dsink zed --apply`."))
     capabilities = {}
