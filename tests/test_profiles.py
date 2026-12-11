@@ -64,7 +64,7 @@ class ProviderMappings(unittest.TestCase):
         self.assertEqual(instance.profile_problems("inkling2-mini"), [])
         texts = {e: [l for l in instance.provider_yaml(f"inkling2-mini-{e}").splitlines() if not instance.EFFORT_LINE.search(l)] for e in EFFORTS}
         self.assertEqual(len({tuple(t) for t in texts.values()}), 1)
-        for needle in ("baseUrl: http://127.0.0.1:8230/v1", "- id: inkling-2-mini", "contextWindow: 131072", "input: [text]"):
+        for needle in ("baseUrl: http://127.0.0.1:8230/v1", "- id: inkling-2-mini", "contextWindow: 131072", "input: [text, image]"):
             self.assertTrue(all(needle in "\n".join(t) for t in texts.values()), needle)
 
     def test_a_drifting_profile_is_reported(self):

@@ -68,7 +68,7 @@
     "label": "official mixed NVFP4/MXFP8/BF16",
     "experts": "NVFP4 (layers 0-19, block 16, E4M3 scales) and MXFP8 (layers 20-23, block 32)",
     "dense": "BF16 (routers and loop controllers computed in FP32)",
-    "vision": "BF16 tower in the checkpoint; not loaded in M1 (--language-only)",
+    "vision": "BF16 tower in the checkpoint, loaded (0.60 GiB); image input validated (M3)",
     "speculative": "incoai/Inkling-2-Mini-DFlash2 draft (required by Splash; BF16)"
   },
   "assets": {
@@ -201,9 +201,9 @@
     "draft_gib": 0.4,
     "kv_gib": 2.06,
     "buffers_gib": 1.58,
-    "projector_gib": 0.0,
+    "projector_gib": 0.6,
     "status": "measured",
-    "note": "Inkling M1, Splash's own /status plan on this M1 Max at 131,072 tokens and 3 passes. Fixed runtime 21,626,634,752 bytes (20.14 GiB) = target 19,557,188,096 (18.21 GiB) + draft 428,015,616 (0.40 GiB) + five reserved buffers 1,641,431,040 (1.53 GiB: shared prefill, shared decode, pipeline, runtime overhead, state staging), exactly. buffers_gib (1.58) is those buffers plus what the dynamic budget also holds for one lane: lane state 48,431,104 and page/window tables 6,307,840 bytes (1,696,169,984 bytes in all). KV is INT8, 16,896 bytes per token (2.06 GiB at 128K). Measured Metal memory 19.56-19.76 GiB current, 19.77 GiB peak: below the fixed figure because the pipeline and overhead reserves are budget, not allocations. Vision not loaded."
+    "note": "Inkling M1, Splash's own /status plan on this M1 Max at 131,072 tokens and 3 passes. Fixed runtime 21,626,634,752 bytes (20.14 GiB) = target 19,557,188,096 (18.21 GiB) + draft 428,015,616 (0.40 GiB) + five reserved buffers 1,641,431,040 (1.53 GiB: shared prefill, shared decode, pipeline, runtime overhead, state staging), exactly. buffers_gib (1.58) is those buffers plus what the dynamic budget also holds for one lane: lane state 48,431,104 and page/window tables 6,307,840 bytes (1,696,169,984 bytes in all). KV is INT8, 16,896 bytes per token (2.06 GiB at 128K). Measured Metal memory 19.56-19.76 GiB current, 19.77 GiB peak: below the fixed figure because the pipeline and overhead reserves are budget, not allocations. Vision not loaded. Inkling M3: with the vision tower loaded Splash adds 639,844,352 bytes (0.60 GiB) of vision weights; fixed runtime 22,266,479,104 bytes (20.74 GiB); measured Metal memory 20.10 GiB current, 20.37 GiB peak after image requests."
   },
   "state_namespaces": {
     "high": "inkling2-mini-l3-high"
@@ -239,9 +239,9 @@
   },
   "format": "release-safetensors",
   "serve": {
-    "language_only": true,
-    "image_input": false,
+    "language_only": false,
+    "image_input": true,
     "verify_rows": "all",
-    "why": "M1: text only. The vision tower exists in the checkpoint but is not loaded or offered until it is validated; --verify-rows all keeps greedy output repeatable (as in Q4)."
+    "why": "Inkling M3: the BF16 tower in the release checkpoint is loaded and image input is offered to clients after live validation through the API, the agent (ACP image blocks) and Workstation chats. An image costs ceil(W/40) x ceil(H/40) + 3 prompt tokens (20-pixel patches merged 2x2): 67-131 tokens for small screenshots, 2,031 for 2048x1536 (10 s on the M1 Max)."
   }
 }

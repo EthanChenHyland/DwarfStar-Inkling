@@ -332,8 +332,7 @@ class DoctorClassification(unittest.TestCase):
 
     def test_unvalidated_and_deferred_items_are_pending_never_ready(self):
         for suffix in ("tool calls", "coding agent", "Ask approvals", "session resume",
-                       "Workstation text chats", "telemetry", "backup and restore", "long-context validation", "loop research",
-                       "vision (model)"):
+                       "Workstation text chats", "telemetry", "backup and restore", "long-context validation", "loop research"):
             self.assertEqual(self.level(suffix), "pending", suffix)
 
     def test_the_deferred_agent_is_pending_not_an_error(self):

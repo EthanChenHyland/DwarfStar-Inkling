@@ -105,13 +105,13 @@ class GeneratedFilesTests(unittest.TestCase):
         for profile_id, row in registry["profiles"].items():
             self.assertEqual(row["provider_config"], f"acp/providers/{profile_id}.yml")
 
-    def test_server_command_serves_the_release_text_only_with_its_draft_on_loopback(self):
+    def test_server_command_serves_the_release_with_vision_and_its_draft_on_loopback(self):
         argv, env = instance.server_command("inkling2-mini")
         assets = catalog.asset_paths("inkling2-mini")
         self.assertEqual(argv[argv.index("--model") + 1], "thinkingmachines/Inkling-2-Mini")
         self.assertEqual(argv[argv.index("--model-dir") + 1], str(assets["target"]))
         self.assertEqual(argv[argv.index("--draft-model") + 1], str(assets["draft"]))
-        self.assertIn("--language-only", argv)  # M1: vision exists but is not loaded until validated
+        self.assertNotIn("--language-only", argv)  # M3: the validated vision tower is loaded
         self.assertEqual(argv[argv.index("--host") + 1], "127.0.0.1")
         self.assertEqual(argv[argv.index("--port") + 1], "8230")
         self.assertEqual(argv[argv.index("--max-context") + 1], "131072")
@@ -165,7 +165,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertNotIn(inherited, text, key)
         self.assertTrue(status["variable_loops"].startswith("unsupported"))
         self.assertTrue(status["telemetry"].startswith("deferred"))
-        for key in ("vision", "zed", "context", "backup_restore"):
+        for key in ("zed", "context", "backup_restore"):
             self.assertTrue(status[key].startswith("unvalidated"), key)
 
     def test_the_policy_is_inklings(self):

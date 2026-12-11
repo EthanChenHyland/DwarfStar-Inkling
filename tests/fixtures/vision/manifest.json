@@ -1,0 +1,29 @@
+{
+ "text.png": {
+  "expected": {
+   "text": "INKLING VISION 482"
+  },
+  "width": 640,
+  "height": 160,
+  "bytes": 6368
+ },
+ "shapes.png": {
+  "expected": {
+   "left": "red circle",
+   "above_square": "green triangle",
+   "count": 3
+  },
+  "width": 480,
+  "height": 320,
+  "bytes": 1482
+ },
+ "code.png": {
+  "expected": {
+   "TIMEOUT_MS": 4500,
+   "bug": "result = p assigns instead of adding (should be result += p)"
+  },
+  "width": 640,
+  "height": 288,
+  "bytes": 12614
+ }
+}
