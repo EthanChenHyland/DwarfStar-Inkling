@@ -45,6 +45,20 @@ were sent, both greedy at effort high:
   All eight turns ended normally, in 3.1-3.3 minutes, with conversations up to 65K tokens. The 20 tests passed and no
   agent process was left.
 
+## Memory pressure (`scripts/validate/memory_pressure.py`)
+
+A ballast process held incompressible memory, pushing the Mac into critical pressure and heavy swap.
+* **Start gate:** with 23.0 GiB available against the 24.4 GiB the model needs at 128K, `runtime start` refused, naming
+  both figures, and started nothing (port 8230 stayed closed). Once the ballast was released, it started in 14.4 s.
+* **Serving under pressure:** the ballast held 71 GiB, the pressure level was critical and 2.8M pages were swapped out.
+  * A 32K-token retrieval was still answered correctly at 397 tok/s prefill and 54 tok/s decode, the same as without
+    pressure: Splash's model memory is wired GPU memory and is not swapped.
+  * A short request took 1.6 s.
+  * Splash's governor stopped growing its cache rather than compete for memory (`growth_allowed: false`, 56 reservations
+    denied).
+  * The model was healthy after the ballast was released, and the Mac returned to normal pressure.
+* **Cost:** the other applications' memory was swapped out, and about 5.5 GB was still in swap afterwards.
+
 ## Memory over a session
 
 Splash keeps finished requests' KV pages as prefix cache. They sit in a pool its memory governor bounds (`memory_governor`

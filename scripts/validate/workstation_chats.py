@@ -10,7 +10,6 @@ to the trash and, if the trash holds nothing else, emptied. Reasoning text is ne
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import time
@@ -94,10 +93,12 @@ def main(evidence: Path) -> int:
         child = start_service(log)
         report["listed_after_restart"] = chat["id"] in {c["id"] for c in call("GET", "/api/chats").get("chats", [])}
         report["third"] = turn(chat["id"], THIRD)
-        workspace = Path(os.path.expanduser("~/Library/Application Support/DwarfStar-Inkling/chats")) / chat["id"] / "workspace"
+        from dsink import paths  # this checkout's configured data root (a clean install may use another)
+
+        workspace = paths.CHATS / chat["id"] / "workspace"
         greet = (workspace / "greet.py").read_text() if (workspace / "greet.py").exists() else ""
         report["deleted"] = call("POST", f"/api/chats/{chat['id']}/delete", {"confirm": chat["id"]})
-        trash_dir = Path(os.path.expanduser("~/Library/Application Support/DwarfStar-Inkling/chats/.deleted"))
+        trash_dir = paths.CHATS / ".deleted"
         trashed = sorted(p.name for p in trash_dir.iterdir() if p.is_dir()) if trash_dir.is_dir() else []
         report["trash_status"] = call("GET", "/api/chats-trash")
         report["in_trash"] = any(name.startswith(chat["id"]) or chat["id"] in name for name in trashed)
