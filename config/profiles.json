@@ -1,38 +1,13 @@
 {
   "schema": 2,
   "default": "inkling2-mini-high",
-  "naming": "A profile is a model plus a reasoning effort, and nothing else: every profile serves the same Inkling 2 Mini target, draft, runtime, fixed 3 loop passes and context. The efforts are the ones Inkling 2's chat template maps (none 0.0, minimal 0.1, low 0.2, medium 0.7, high 0.9, xhigh 0.99); max is the same 0.99 as xhigh, so it is not offered. The loop count is never a profile setting.",
+  "naming": "A profile is a model plus a reasoning effort, and nothing else. Inkling offers one: Inkling 2 Mini at effort high, the chat template's own default. Inkling M2 benchmarked every effort the template knows; none to high were indistinguishable in quality and cost and xhigh can run away, so no other profile is offered. The loop count is never a profile setting.",
   "profiles": [
-    {
-      "id": "inkling2-mini-none",
-      "model": "inkling2-mini",
-      "reasoning_effort": "none"
-    },
-    {
-      "id": "inkling2-mini-minimal",
-      "model": "inkling2-mini",
-      "reasoning_effort": "minimal"
-    },
-    {
-      "id": "inkling2-mini-low",
-      "model": "inkling2-mini",
-      "reasoning_effort": "low"
-    },
-    {
-      "id": "inkling2-mini-medium",
-      "model": "inkling2-mini",
-      "reasoning_effort": "medium"
-    },
     {
       "id": "inkling2-mini-high",
       "model": "inkling2-mini",
       "reasoning_effort": "high"
-    },
-    {
-      "id": "inkling2-mini-xhigh",
-      "model": "inkling2-mini",
-      "reasoning_effort": "xhigh"
     }
   ],
-  "default_why": "high (0.9) is the chat template's own default when no effort is given. Unvalidated: no Inkling profile comparison has been run."
+  "default_why": "The only profile; scripts/validate/effort_study.py (Inkling M2) shows no measurable benefit from the other efforts."
 }

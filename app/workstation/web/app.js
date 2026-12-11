@@ -114,14 +114,9 @@ function show(view) {
 /* -------------------------------------------------------------------- run */
 /* One-line guidance per model; the numbers next to it come from the catalog's measurements. */
 const GUIDE = { "inkling2-mini": "DwarfStar Inkling's one model (fixed 3 loop passes). Text bring-up only; tools, agent and images are not validated yet." };
-/* Inkling 2's reasoning efforts, as its chat template maps them. Not compared on Inkling yet: these say what each level asks for, not how it performs. */
+/* Inkling offers one reasoning effort (M2 effort study): the chat template's own default. */
 const LEVELS = {
-  none: "Effort 0.0. The model still reasons briefly (model card). Unvalidated.",
-  minimal: "Effort 0.1. Unvalidated.",
-  low: "Effort 0.2. Unvalidated.",
-  medium: "Effort 0.7. Unvalidated.",
-  high: "Effort 0.9, the model's own default. Unvalidated.",
-  xhigh: "Effort 0.99, the highest the template allows. Unvalidated.",
+  high: "Effort 0.9, the model's own default. Other efforts measured no better; xhigh can run away.",
 };
 const defaultEffort = (model) => S.catalog.profiles.find((p) => p.model === model && p.default)?.reasoning_effort;
 // The profile the Workstation is on: the running agent's if one was launched from here, else the one selected.

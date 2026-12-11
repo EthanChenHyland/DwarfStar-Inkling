@@ -9,7 +9,7 @@ socket.on('message',(m)=>{try{received.push(JSON.parse(String(m)));}catch{receiv
 await new Promise<void>((r)=>socket.bind(0,'127.0.0.1',()=>r()));
 process.env.DSINK_TELEMETRY_PORT=String((socket.address() as any).port);
 process.env.DSINK_TELEMETRY='1';
-process.env.DSINK_PROFILE_ID='inkling2-mini-low';
+process.env.DSINK_PROFILE_ID='inkling2-mini-high';
 const {guardedStream,API}=await import('../../acp/transport.ts');
 const {Latency}=await import('../../acp/latency.ts');
 const {GUARD_DEFAULTS}=await import('../../acp/repetition-guard.ts');

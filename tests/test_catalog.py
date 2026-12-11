@@ -10,10 +10,9 @@ from dsink.identity import MODEL_PORT, ZED_PREFIX, Production
 
 
 class CatalogTests(unittest.TestCase):
-    def test_one_model_six_reasoning_profiles(self):
+    def test_one_model_one_validated_profile(self):
         self.assertEqual(list(catalog.models()), ["inkling2-mini"])
-        self.assertEqual([p["id"] for p in catalog.profiles()],
-                         [f"inkling2-mini-{e}" for e in ("none", "minimal", "low", "medium", "high", "xhigh")])
+        self.assertEqual([p["id"] for p in catalog.profiles()], ["inkling2-mini-high"])
         self.assertEqual(catalog.default_profile()["id"], "inkling2-mini-high")
 
     def test_no_profile_or_label_mentions_a_context_size(self):
@@ -102,7 +101,7 @@ class GeneratedFilesTests(unittest.TestCase):
 
     def test_agent_registry_lists_only_the_models_profiles(self):
         registry = instance.agent_profiles("inkling2-mini")
-        self.assertEqual(registry["active_profiles"], [f"inkling2-mini-{e}" for e in ("none", "minimal", "low", "medium", "high", "xhigh")])
+        self.assertEqual(registry["active_profiles"], ["inkling2-mini-high"])
         for profile_id, row in registry["profiles"].items():
             self.assertEqual(row["provider_config"], f"acp/providers/{profile_id}.yml")
 
@@ -127,7 +126,7 @@ class GeneratedFilesTests(unittest.TestCase):
 class EditorEntriesTests(unittest.TestCase):
     def test_one_entry_per_profile_with_the_inkling_prefix(self):
         entries = zed.entries()
-        efforts = ["none", "minimal", "low", "medium", "high", "xhigh"]
+        efforts = ["high"]
         self.assertEqual(list(entries), [ZED_PREFIX + "Inkling 2 Mini " + e.upper() for e in efforts])
         for effort, value in zip(efforts, entries.values()):
             self.assertTrue(value["command"].endswith("bin/dsink-acp"))
@@ -166,7 +165,7 @@ class PolicyTests(unittest.TestCase):
                 self.assertNotIn(inherited, text, key)
         self.assertTrue(status["variable_loops"].startswith("unsupported"))
         self.assertTrue(status["telemetry"].startswith("deferred"))
-        for key in ("tool_calls", "agent", "vision", "workstation", "zed", "context", "backup_restore"):
+        for key in ("vision", "zed", "context", "backup_restore"):
             self.assertTrue(status[key].startswith("unvalidated"), key)
 
     def test_the_policy_is_inklings(self):

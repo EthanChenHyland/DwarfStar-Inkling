@@ -16,15 +16,15 @@ from dsink import agent, catalog, diagnostics, instance, zed  # noqa: E402
 from dsink.identity import AGENT_STATE_PREFIX, FROZEN_ZED_PREFIXES, ZED_PREFIX  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh"]
+EFFORTS = ["high"]
 
 
 class Definitions(unittest.TestCase):
     def test_exactly_the_efforts_inkling2s_template_distinguishes(self):
         self.assertEqual(catalog.model("inkling2-mini")["reasoning_efforts"], EFFORTS)
         self.assertEqual([(p["id"], p["reasoning_effort"]) for p in catalog.profiles("inkling2-mini")], [(f"inkling2-mini-{e}", e) for e in EFFORTS])
-        self.assertNotIn("max", catalog.EFFORTS)  # the template maps max to the same 0.99 as xhigh
         self.assertNotIn("off", catalog.EFFORTS)  # Qwen4's word; Inkling's is none
+        self.assertNotIn("xhigh", catalog.model("inkling2-mini")["reasoning_efforts"])  # it can run away (M2)
 
     def test_labels_and_namespaces_carry_the_loop_count(self):
         for effort in EFFORTS:
@@ -51,10 +51,7 @@ class Definitions(unittest.TestCase):
 
 class ProviderMappings(unittest.TestCase):
     def test_each_provider_pins_its_effort(self):
-        none = instance.provider_yaml("inkling2-mini-none")
-        for line in ("reasoning: false", "reasoning_effort: none", "chat_template_kwargs: {reasoning_effort: none}"):
-            self.assertIn(line, none)
-        for effort in EFFORTS[1:]:
+        for effort in EFFORTS:
             text = instance.provider_yaml(f"inkling2-mini-{effort}")
             self.assertIn(f"efforts: [{effort}]", text)
             self.assertIn(f"defaultLevel: {effort}", text)
@@ -74,10 +71,9 @@ class ProviderMappings(unittest.TestCase):
         real = instance.provider_yaml
 
         def drifting(profile_id):
-            text = real(profile_id)
-            return text.replace("contextWindow: 131072", "contextWindow: 65536") if profile_id == "inkling2-mini-xhigh" else text
+            return real(profile_id).replace("reasoning_effort: high", "reasoning_effort: low")
         with mock.patch.object(instance, "provider_yaml", drifting):
-            self.assertIn("profiles differ in more than their reasoning effort", instance.profile_problems("inkling2-mini"))
+            self.assertIn("inkling2-mini-high: its provider does not pin reasoning effort high", instance.profile_problems("inkling2-mini"))
 
     def test_launch_plans_keep_profiles_apart(self):
         from dsink import profiles
@@ -134,16 +130,16 @@ class DoctorHonesty(unittest.TestCase):
         return next(r for r in diagnostics.checks() if r["name"].endswith("reasoning profiles"))
 
     def test_ready_only_with_validation_recorded(self):
-        self.assertEqual(self.row()["level"], "pending")  # nothing about Inkling's reasoning is validated
+        self.assertEqual(self.row()["level"], "ok")  # the M2 effort study is recorded
         real = catalog.models
 
-        def validated():
+        def unvalidated():
             value = copy.deepcopy(real())
             for model in value.values():
-                model.setdefault("capability_status", {})["reasoning"] = "validated (Inkling test): example"
+                model.setdefault("capability_status", {})["reasoning"] = "unvalidated"
             return value
-        with mock.patch.object(catalog, "models", validated):
-            self.assertEqual(self.row()["level"], "ok")
+        with mock.patch.object(catalog, "models", unvalidated):
+            self.assertEqual(self.row()["level"], "pending")
 
     def test_broken_profiles_are_an_error_even_when_validated(self):
         with mock.patch.object(instance, "profile_problems", return_value=["inkling2-mini-low: its provider does not pin reasoning effort low"]):

@@ -34,5 +34,5 @@ scripts/validate/check.sh              # model-free tests on temporary roots
 * [PROVENANCE.md](PROVENANCE.md): the clean snapshot of DwarfStar Q4 v0.2.1 this repository started from.
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what Inkling kept from Q4 and what is Inkling's own.
 * [docs/ISOLATION.md](docs/ISOLATION.md): roots, ports, names, and the asymmetric cross-product exclusion.
-* [docs/M1-BRINGUP.md](docs/M1-BRINGUP.md): the M1 record (gates, acquisition, first load, measurements).
+* [docs/M1-BRINGUP.md](docs/M1-BRINGUP.md) and [docs/M2-AGENT.md](docs/M2-AGENT.md): the milestone records.
 * [docs/ACQUISITION.md](docs/ACQUISITION.md): how downloads are planned, resumed and verified.

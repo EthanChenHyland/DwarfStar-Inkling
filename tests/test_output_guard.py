@@ -85,7 +85,7 @@ class AgentLaunchTests(unittest.TestCase):
     """The launcher pins the catalog's edit tool, lets the guard record its stops through the sandbox, and passes the
     validation-only overrides through only when they are set."""
 
-    def plan(self, profile_id="inkling2-mini-low", **env):
+    def plan(self, profile_id="inkling2-mini-high", **env):
         from dsink import agent, profiles
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(profiles, "registry", lambda: instance.agent_profiles("inkling2-mini")), \
                 mock.patch.dict(os.environ, env):

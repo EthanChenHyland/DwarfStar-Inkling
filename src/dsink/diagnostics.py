@@ -296,13 +296,18 @@ def _installation() -> list[dict]:
 DEFERRED = (
     ("tool_calls", "tool calls", "agent milestone"),
     ("agent", "coding agent", "agent milestone"),
-    ("workstation", "Workstation chats", "Workstation milestone"),
+    ("ask_approval", "Ask approvals", "agent milestone"),
+    ("session_resume", "session resume", "agent milestone"),
+    ("workstation", "Workstation text chats", "Workstation milestone"),
     ("zed", "Zed entries ('Inkling · ' reserved)", "editor milestone"),
     ("telemetry", "telemetry", "telemetry milestone"),
     ("backup_restore", "backup and restore", "release milestone"),
     ("context", "long-context validation", "long-context study"),
     ("variable_loops", "loop research", "separate research lane (not this checkpoint)"),
 )
+
+
+AGENT_KEYS = ("tool_calls", "agent", "ask_approval", "session_resume", "workstation")
 
 
 def _inkling_rows(model_id: str, model: dict, target_installed: bool) -> list[dict]:
@@ -332,10 +337,18 @@ def _inkling_rows(model_id: str, model: dict, target_installed: bool) -> list[di
         rows.append(_check("Models", f"{name} {label}", "ok" if ready else "pending",
                            (text if ready else (text + " — not installed under these roots" if text.startswith("validated") else text)) or "not validated",
                            "Start the model (`bin/dsink runtime start`) and run the bring-up checks (scripts/validate/bringup.py)."))
+    agent_installed = paths.omp().exists()
     for key, label, owner in DEFERRED:
         text = status.get(key, "") or "unvalidated"
-        rows.append(_check("Deferred", f"{name} {label}", "ok" if text.startswith("validated") else "pending",
-                           text if text.startswith("validated") else f"{text} (owner: {owner})"))
+        needs_agent = key in AGENT_KEYS
+        ready = text.startswith("validated") and target_installed and (agent_installed or not needs_agent)
+        if ready:
+            rows.append(_check("Agent" if needs_agent else "Validated", f"{name} {label}", "ok", text))
+        elif text.startswith("validated"):
+            rows.append(_check("Agent" if needs_agent else "Validated", f"{name} {label}", "pending",
+                               text + " — not installed under these roots (model" + (" or Inkling's agent copy" if needs_agent else "") + ")"))
+        else:
+            rows.append(_check("Deferred", f"{name} {label}", "pending", f"{text} (owner: {owner})"))
     return rows
 
 

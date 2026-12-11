@@ -1,0 +1,33 @@
+{
+ "about": "Inkling 2 tool calls as Splash 1.7.7-m1's own renderer writes them (Inkling M2, scripts/validate/fidelity/splash_tool_parse.py); each was parsed back identically by Splash's StreamingToolCallProjector, whole and streamed.",
+ "cases": {
+  "simple": {
+   "function": "get_test_value",
+   "written": "<|message_model|>get_test_value<|content_invoke_tool_json|>{\"name\":\"get_test_value\",\"args\":{\"name\":\"alpha\"}}<|end_message|>"
+  },
+  "space_in_value": {
+   "function": "get_test_value",
+   "written": "<|message_model|>get_test_value<|content_invoke_tool_json|>{\"name\":\"get_test_value\",\"args\":{\"name\":\"beta gamma\"}}<|end_message|>"
+  },
+  "argument_stress": {
+   "function": "write_note",
+   "written": "<|message_model|>write_note<|content_invoke_tool_json|>{\"name\":\"write_note\",\"args\":{\"text\":\"He said \\\"hi\\\" & <b>bold</b> {\\\"a\\\": [1, 2], \\\"b\\\": \\\"x:y\\\"} \\\\path\\\\to\\\\file and  two  spaces\\ttab\",\"title\":\"stress\"}}<|end_message|>"
+  },
+  "multiline_code": {
+   "function": "write_note",
+   "written": "<|message_model|>write_note<|content_invoke_tool_json|>{\"name\":\"write_note\",\"args\":{\"text\":\"def f(x):\\n    return {'k': [x, \\\"y\\\"]}\\n\",\"title\":\"code\"}}<|end_message|>"
+  },
+  "unicode": {
+   "function": "write_note",
+   "written": "<|message_model|>write_note<|content_invoke_tool_json|>{\"name\":\"write_note\",\"args\":{\"text\":\"naïve café — 東京 🙂\",\"title\":\"ünï\"}}<|end_message|>"
+  },
+  "nested_json": {
+   "function": "configure",
+   "written": "<|message_model|>configure<|content_invoke_tool_json|>{\"name\":\"configure\",\"args\":{\"options\":{\"depth\":3,\"flags\":[true,false,null],\"ratio\":0.25,\"empty\":{}}}}<|end_message|>"
+  },
+  "empty_args": {
+   "function": "ping",
+   "written": "<|message_model|>ping<|content_invoke_tool_json|>{\"name\":\"ping\",\"args\":{}}<|end_message|>"
+  }
+ }
+}

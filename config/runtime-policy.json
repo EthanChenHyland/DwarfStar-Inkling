@@ -22,7 +22,7 @@
     },
     "capabilities": [],
     "agent": {
-      "policy": "inherited from DwarfStar Q4 v0.2.1 as generic infrastructure; unvalidated on Inkling 2 Mini (agent integration is a later milestone)",
+      "policy": "Inkling M2: validated in Ask (the default) with Inkling's own Oh My Pi 18.4.5 (scripts/validate/m2_agent.py); Workspace Auto and Full Auto unvalidated",
       "prompt": "prompts/agent-system-prompt.md",
       "prompt_mode": "template",
       "features": {
@@ -31,9 +31,9 @@
         "finish_nudge_enabled": false
       },
       "output": {
-        "max_tokens": 32768,
-        "thinking_token_budget": 24576,
-        "why": "Inherited unchanged from DwarfStar Q4 (its M7 measurements of Qwen4); NOT measured on Inkling 2 Mini. Kept only so the agent configuration stays well-formed; re-measure before the agent milestone. The model card warns of long reasoning loops, so caps and the repetition guard stay on."
+        "max_tokens": 16384,
+        "thinking_token_budget": 12288,
+        "why": "Inkling M2: across 98 real agent requests at effort high the largest completion was 1,122 tokens (reasoning 867); in the effort study no effort from none to high reasoned past 608 tokens, while one xhigh request ran away to the 32,768-token cap (5.5 min) and did not reproduce. 16,384 per agent request is 14x the largest legitimate output and halves a runaway's cost. Splash 1.7.7-m1 does NOT enforce thinking_token_budget for Inkling 2 (a 300-token budget still gave 824 reasoning tokens; its own code notes that a stray call-open token ends the engine's count, and Inkling's thinking blocks open with that token), so 12,288 is sent but only the output cap and the repetition guard bound a request. Direct API requests keep the model's 65,536-token ceiling."
       },
       "edit_mode": "replace",
       "edit_mode_why": "Inherited from DwarfStar Q4 (M7 A/B on Qwen4); unvalidated on Inkling 2 Mini.",
@@ -54,7 +54,7 @@
           "max_distinct_ratio": 0.2,
           "sustain_checks": 6
         },
-        "why": "Inherited from DwarfStar Q4 (M7 thresholds on Qwen4); unvalidated on Inkling 2 Mini. Kept on: the model card reports repetitive reasoning loops."
+        "why": "Inherited thresholds from DwarfStar Q4 (M7), kept: Inkling's own agent reasoning never came near them (12-word shingle distinct ratio 1.0 on every one of 98 captured requests), so they cannot trip on its ordinary text; they remain the only stop for a repetitive runaway, which the model card warns about. Tool-call arguments are never inspected and a tool call disarms the guard."
       },
       "approval_default": "ask"
     },
@@ -70,21 +70,23 @@
       "model_load": "validated (Inkling M1): the official release checkpoint loads on Splash 1.7.7-m1, text only, 131,072-token context, Splash reporting 48 attention-layer applications (3 passes); cold start 26.1 s, warm 10.8 s; Metal memory 19.8 GiB peak",
       "text_generation": "validated (Inkling M1), readiness only: greedy arithmetic, factual and code prompts and a 2,119-token prompt answered correctly, reasoning and answer channels separate, no special tokens leaked, no repetition; not a quality benchmark",
       "fixed_loop": "validated (Inkling M1): catalog, generated runtime.json, the installed checkpoint's loop_config and Splash's own plan (48 layer applications) all agree on 3 passes over layers 6-17",
-      "tool_calls": "unvalidated",
-      "reasoning": "unvalidated: the chat template's reasoning_effort (none 0.0 … xhigh 0.99, default 0.9); 'none' still reasons briefly (model card)",
-      "agent": "unvalidated (later milestone; approval default Ask)",
+      "tool_calls": "validated (Inkling M2): Inkling 2's JSON tool-call message (<|message_model|>NAME<|content_invoke_tool_json|>{\"name\",\"args\"}) round-trips exactly through Splash's own parser, whole and streamed (7 cases); live: auto, required and named tool choice, character-exact arguments, two sequential calls, tool-result continuation, replayed reasoning, recovery after a malformed call; Splash rejected or cut 0 calls. Known limit: an argument containing the literal text <|end_message|> is cut and fails as invalid JSON (never a different valid call)",
+      "reasoning": "validated (Inkling M2): one profile, effort high (the chat template's own default). Benchmarked: efforts none, minimal, low, medium and high all answered 8 of 8 graded puzzles with 1.1-1.7K reasoning tokens in total; xhigh answered 7 of 8 and one request ran away to the 32,768-token cap, so it is not offered. Splash does not enforce thinking_token_budget for Inkling.",
+      "agent": "validated (Inkling M2) in Ask: Inkling's own Oh My Pi 18.4.5 (patched 310f5f2a) through bin/dsink-acp fixed a failing project without touching its tests, made a follow-up change, and after the agent process was restarted loaded the same session and recalled the work; read, edit, write and bash tools; sandbox kept writes in the workspace and refused DwarfStar/Q4 files; git push refused. Workspace Auto and Full Auto unvalidated",
       "vision": "unvalidated: the tower is in the checkpoint but not loaded (--language-only)",
       "vision_workstation": "unvalidated",
       "vision_agent": "unvalidated",
       "vision_zed": "unvalidated",
-      "workstation": "unvalidated",
+      "workstation": "validated (Inkling M2), text chats: new chat, approvals answered in the chat, thinking/answering phases with the answer streamed (reasoning text is never stored or shown), follow-up, service restart and resume on the same agent session, delete to trash",
       "zed": "unvalidated: 'Inkling · ' prefix reserved, no entries written",
       "speculative_decoding": "validated (Inkling M1), readiness only: incoai/Inkling-2-Mini-DFlash2 loaded with the target; 64.8-66.6% of drafted tokens accepted on the bring-up prompts; not tuned",
       "context": "unvalidated: 131072 configured; long-context quality untested",
       "telemetry": "deferred",
       "backup_restore": "unvalidated",
       "variable_loops": "unsupported for this production checkpoint (fixed 3 passes)",
-      "agent_output": "unvalidated (inherited Q4 caps)"
+      "agent_output": "validated (Inkling M2): agent requests capped at 16,384 tokens (reasoning budget 12,288 sent, not enforced by Splash for Inkling); the repetition guard never came near its thresholds on Inkling's reasoning; one bounded continuation kept",
+      "ask_approval": "validated (Inkling M2): every bash, edit and write asks the client first (bash and edit only allow-once/reject-once for bash); rejected shell commands and edits do not happen; read-only tools are not asked (Oh My Pi's always-ask semantics)",
+      "session_resume": "validated (Inkling M2): ACP session/load after an agent restart, and a Workstation chat after a service restart, resume the same agent session"
     },
     "sampling_why": "Inkling 2 Mini's own defaults (generation_config.json: do_sample, temperature 1.0; Splash's Inkling-2 family sampling: top_p 1.0, top_k disabled)."
   },

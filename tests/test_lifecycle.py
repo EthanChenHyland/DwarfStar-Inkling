@@ -237,14 +237,14 @@ class LifecycleTests(unittest.TestCase):
         fake = FakeControllers(running=["inkling2-mini"], start_errors={"alpha": "boom"})
         with mock.patch.object(service, "active_profile", return_value=None):
             result, _ = self.switch(fake, "alpha-low")
-        self.assertEqual(result["restored"], "inkling2-mini-low")
+        self.assertEqual(result["restored"], "inkling2-mini-high")
 
     def test_an_unhealthy_destination_is_stopped_and_the_previous_model_restored(self):
         fake = FakeControllers(running=["inkling2-mini"], unhealthy_after_start=["alpha"])
-        with mock.patch.object(service, "active_profile", return_value="inkling2-mini-low"), mock.patch.object(service.time, "sleep"):
+        with mock.patch.object(service, "active_profile", return_value="inkling2-mini-high"), mock.patch.object(service.time, "sleep"):
             result, _ = self.switch(fake, "alpha-low")
         self.assertFalse(result["ok"])
-        self.assertEqual(result["restored"], "inkling2-mini-low")
+        self.assertEqual(result["restored"], "inkling2-mini-high")
         self.assertEqual(fake.running, {"inkling2-mini"})
         self.assertIn(("alpha", "stop"), fake.calls)
 
