@@ -164,7 +164,7 @@ class PolicyTests(unittest.TestCase):
             for inherited in ("(M3)", "(M4)", "(M5)", "(M13)", "Qwen4", "RadixArk"):
                 self.assertNotIn(inherited, text, key)
         self.assertTrue(status["variable_loops"].startswith("unsupported"))
-        self.assertTrue(status["telemetry"].startswith("deferred"))
+        self.assertTrue(status["telemetry"].startswith("validated (Inkling M5)"))
         for key in ("context", "backup_restore"):
             self.assertTrue(status[key].startswith("unvalidated"), key)
 
@@ -214,7 +214,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(pin["release_artifacts"]["install-m1.sh"]["use"], "forbidden: global installer")
         self.assertIn("incoai/Inkling-2-Mini-DFlash2", pin["requires_draft"])
         model = catalog.model("inkling2-mini")
-        self.assertEqual(model["backend"]["telemetry"]["inference"], "none")  # deferred
+        self.assertEqual(model["backend"]["telemetry"]["inference"], "status")  # validated in M5
 
 
 if __name__ == "__main__":

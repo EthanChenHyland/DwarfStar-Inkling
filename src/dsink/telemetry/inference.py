@@ -1,4 +1,4 @@
-"""Inference telemetry (inherited from Q4 M13; deferred for Inkling): what the model and Splash are doing, from Splash's own counters, as numbers only.
+"""Inference telemetry (from Q4 M13, validated for Inkling in M5): what the model and Splash are doing, from Splash's own counters, as numbers only.
 
 Two sources, both stock Splash 1.7.7-m1 (no engine patch):
 
@@ -35,7 +35,7 @@ MAX_LIVE_REQUESTS = 8
 
 # What stock Splash 1.7.7-m1 cannot report without an engine patch (docs/M13-TELEMETRY.md, Layer B).
 CAPABILITIES = {"performance": "status", "prefix_cache": "status", "draft": "request_and_lifetime", "memory": "status",
-                "ple": "status", "vision": "status", "routing": "unavailable", "shared_expert": "unavailable",
+                "ple": "none", "vision": "status", "routing": "unavailable", "shared_expert": "unavailable",
                 "stage_timing": "unavailable"}
 SCOPES = {"live": "now", "window": "between two consecutive reads of one engine", "lifetime": "since this engine started",
           "request": "one finished request, as Splash reported it"}
@@ -43,7 +43,7 @@ SCOPES = {"live": "now", "window": "between two consecutive reads of one engine"
 PHASES = {"queued", "waiting_resources", "waiting_prefix", "prefill", "decode", "waiting_mask"}
 REUSE_ENDS = {"nothing_matched", "prefix_end", "kv_without_state", "disk_read_failed"}
 OUTCOMES = {"stop", "length", "tool_calls", "toolUse", "guard_stopped", "cancelled", "error", "interrupted"}
-EFFORTS = {"off", "low", "high", "xhigh", "none"}
+EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh", "max"}  # Inkling 2's template efforts
 ENUMS = {"thermal_state": {"nominal", "fair", "serious", "critical"}, "memory_pressure": {"normal", "warning", "critical"},
          "verify_rows": {"all", "auto"}}
 

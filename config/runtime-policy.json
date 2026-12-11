@@ -81,7 +81,7 @@
       "zed": "validated (Inkling M4): `dsink zed --apply` added one 'Inkling · Inkling 2 Mini HIGH' entry to the real Zed settings, keeping DwarfStar's 7 and Q4's 8 entries and every other setting byte for byte (dated backup kept). Through the entry's exact launch contract (its command and args, the project as cwd, ACP over stdio): coding with restart and session/load, edit/write with approval and rejection, git push refused. Zed's own UI was not driven",
       "speculative_decoding": "validated (Inkling M1), readiness only: incoai/Inkling-2-Mini-DFlash2 loaded with the target; 64.8-66.6% of drafted tokens accepted on the bring-up prompts; not tuned",
       "context": "unvalidated: 131072 configured; long-context quality untested",
-      "telemetry": "deferred",
+      "telemetry": "validated (Inkling M5): Layer A from stock Splash /status, no engine patch: 5 Hz dsink.inference/1 snapshots only while a Workstation window watches (decode and prefill rates, TTFT, prefix reuse, DFlash2 drafted/accepted, Metal and process memory, KV, vision encodes) and one numbers-only receipt per agent request over UDP 8239. A live canary check found no prompt, response, file path or file content in any event. Routing, expert and per-stage timing are unavailable without an engine patch; the PLE fields Q4 showed do not exist for Inkling",
       "backup_restore": "unvalidated",
       "variable_loops": "unsupported for this production checkpoint (fixed 3 passes)",
       "agent_output": "validated (Inkling M2): agent requests capped at 16,384 tokens (reasoning budget 12,288 sent, not enforced by Splash for Inkling); the repetition guard never came near its thresholds on Inkling's reasoning; one bounded continuation kept",
@@ -99,7 +99,7 @@
     "vision": "the release's BF16 tower, loaded (0.60 GiB); images as base64 data URLs; ceil(W/40) x ceil(H/40) + 3 tokens each",
     "loop": "exactly 3 passes over layers 6-17; Splash has no pass-count option and Inkling exposes none",
     "batch": "one model at a time",
-    "telemetry": "deferred",
+    "telemetry": "dsink.inference/1 from Splash's own /status (5 Hz while watched) and per-request receipts; numbers only, never recorded; no engine patch",
     "logging": "one server log per start in <logs>/<model>/ (newest 10 kept); lifecycle journal <logs>/lifecycle.jsonl"
   },
   "lifecycle": {

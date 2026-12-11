@@ -300,7 +300,7 @@ DEFERRED = (
     ("session_resume", "session resume", "agent milestone"),
     ("workstation", "Workstation text chats", "Workstation milestone"),
     ("zed", "Zed entry ('Inkling · ')", "editor milestone"),
-    ("telemetry", "telemetry", "telemetry milestone"),
+    ("telemetry", "inference telemetry", "telemetry milestone"),
     ("backup_restore", "backup and restore", "release milestone"),
     ("context", "long-context validation", "long-context study"),
     ("variable_loops", "loop research", "separate research lane (not this checkpoint)"),
