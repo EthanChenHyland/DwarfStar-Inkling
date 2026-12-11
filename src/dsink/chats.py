@@ -735,6 +735,22 @@ class AgentSession:
                 return message.get("result", {})
         raise ChatError(f"{method} timed out after {timeout:.0f} s")
 
+    def stop_now(self) -> None:
+        """The service is shutting down: end the agent's whole process group (it runs in its own session, so nothing
+        else would), politely first."""
+        import signal
+
+        for sig, wait in ((signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+            try:
+                os.killpg(self.process.pid, sig)
+            except (ProcessLookupError, PermissionError):
+                return
+            try:
+                self.process.wait(timeout=wait)
+                return
+            except subprocess.TimeoutExpired:
+                continue
+
     def close(self) -> None:
         try:
             self.process.stdin.close()
@@ -861,6 +877,10 @@ def agent_compactions(workspace: Path, session_id: str | None) -> int | None:
     return count if found else None
 
 
+# Oh My Pi's reply text when its provider (Inkling's Splash) cannot be reached after its bounded retries.
+PROVIDER_FAILURES = {"Unable to connect. Is the computer able to access the url?"}
+
+
 class Turns:
     """Runs chat turns in the background; one turn per chat at a time. Live progress is kept in memory."""
 
@@ -868,7 +888,17 @@ class Turns:
         self.lock = threading.Lock()
         self.active: dict[str, dict] = {}
         self.answers: dict[str, tuple] = {}  # chat id -> (threading.Event, [choice])
+        self.agents: dict[str, AgentSession] = {}  # chat id -> the agent answering it, for shutdown
         self.notify = notify or (lambda *a, **k: None)
+
+    def shutdown(self) -> int:
+        """Stop every agent still answering (the service is stopping); their chats record the interruption on the
+        next start (recover_interrupted). Returns how many were stopped."""
+        with self.lock:
+            agents = list(self.agents.values())
+        for agent in agents:
+            agent.stop_now()
+        return len(agents)
 
     def progress(self, chat_id: str) -> dict | None:
         with self.lock:
@@ -961,6 +991,8 @@ class Turns:
         result: dict = {}
         try:
             agent = agent_factory(record["profile"], workspace)
+            with self.lock:
+                self.agents[chat_id] = agent
             agent.on_permission = lambda params: self.ask_permission(chat_id, params)
             agent.request("initialize", {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False},
                                          "terminal": False}, "clientInfo": {"name": "DwarfStar Inkling", "version": "1"}}, 180)
@@ -986,9 +1018,16 @@ class Turns:
             error = str(exception)
             record = get(chat_id)
         finally:
+            with self.lock:
+                self.agents.pop(chat_id, None)
             if agent:
                 agent.close()
         live = self.progress(chat_id) or {}
+        if not error and live.get("text", "").strip() in PROVIDER_FAILURES:
+            # Oh My Pi ends a turn whose provider could not be reached with the failure as its reply: record it as the
+            # error it is, with what to do (Inkling M7: the model stopped or crashed while answering).
+            error = (f"The model could not be reached while answering ({live['text'].strip()}). It may have stopped or "
+                     "crashed: start it again from Run, then send the message again.")
         usage = result.get("usage") or {}
         source = shared_sessions.session_file(workspace, record.get("agent_session_id"))
         context = shared_sessions.context_tokens(source) if source else None

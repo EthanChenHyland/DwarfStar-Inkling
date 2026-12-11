@@ -894,12 +894,20 @@ class Service:
         server = ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
         server.daemon_threads = True
         self.hub.publish({"t": time.time(), "src": "service", "kind": "service", "phase": "listening", "port": self.port})
+        import signal
+
+        def terminate(*_):  # `kill` / launchd stop: run the same shutdown as Ctrl-C, so agents never outlive the service
+            raise KeyboardInterrupt
+
+        if threading.current_thread() is threading.main_thread():
+            signal.signal(signal.SIGTERM, terminate)
         try:
             server.serve_forever(poll_interval=0.5)
         except KeyboardInterrupt:
             pass
         finally:
             self.stop_flag.set()
+            self.turns.shutdown()
             self.inference.stop()
             self.hub.stop()
             server.server_close()

@@ -9,9 +9,13 @@ import json
 
 from dsink.paths import instance
 
+# retry: the provider is Inkling's own local Splash, which either answers or is gone (stopped, crashed, restarting).
+# OMP's defaults (10 automatic retries, waits up to 300 s) kept a turn silent for over ten minutes after the model died
+# (Inkling M7); a short bound turns that into an error the chat shows, and the user re-sends once the model is back.
 BASE_AGENT_CONFIG = (
     "memory:\n  backend: off\nautolearn:\n  enabled: false\ntools:\n  async: false\n"
     "task:\n  maxConcurrency: 1\n  maxRecursionDepth: 1\n"
+    "retry:\n  maxRetries: 1\n  maxDelayMs: 10000\n"
 )
 
 

@@ -35,6 +35,13 @@
     "text": "Splash keeps finished requests' KV as prefix cache, so its memory rises with the context served (20.1 GiB at load, about 28-31 GiB after 124K-token documents) and is returned only when the model stops. Its governor bounds it at 50.8 GiB on a 64 GiB Mac. A 124K-token prompt takes about 7.5 minutes to prefill the first time."
   },
   {
+    "id": "model-loss-mid-reply",
+    "models": [
+      "inkling2-mini"
+    ],
+    "text": "If the model stops or crashes while answering, the agent retries once (Oh My Pi's fixed inner retries take about 30 s per attempt) and the chat then records an error asking to restart the model and re-send: about a minute in all. Nothing is retried automatically after the model comes back."
+  },
+  {
     "id": "approval-modes",
     "models": [
       "inkling2-mini"

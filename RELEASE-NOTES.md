@@ -45,5 +45,7 @@ See [docs/known-limitations.json](docs/known-limitations.json). The main ones:
 * One profile, effort high. Splash does not enforce Inkling's reasoning budget, so the 16,384-token output cap and the
   repetition guard bound it.
 * Ask mode is validated; Workspace Auto and Full Auto are not.
+* If the model stops or crashes mid-reply, the chat shows an error within about a minute. The agent retries once,
+  inside Oh My Pi's own fixed inner retries. Start the model again and re-send.
 * Validated on one machine class, and readiness checks are not quality benchmarks.
 * Variable looping is not supported ([docs/LOOP-RESEARCH.md](docs/LOOP-RESEARCH.md)).

@@ -71,3 +71,42 @@ in `/status`). Splash's Metal memory therefore rises with the context served and
 The first endurance run's check required growth under 1 GiB. It failed at 1.27 GiB, and that check was wrong for a
 prefix-caching pool. The check is now the governor's bound, which held in both runs. Inkling sets no `--max-memory`,
 like Q4 before it. Running other memory-heavy work alongside a long session competes with that pool.
+
+## Workstation settings and error handling (`scripts/validate/workstation_settings.py`)
+
+The validator uses its own service child, the real data root and the live model, and restores everything at the end.
+* **Survived a service restart:**
+  * the approval mode (Full Auto is refused without its confirmation);
+  * the selected profile;
+  * a folder;
+  * a chat's title, pin, star, tags, folder and archive state.
+* **Refused with a clear 400/404, the service still answering:**
+  * an unknown profile, endpoint or chat;
+  * a fake image ("does not match its type") and an oversized one (8 MB limit);
+  * a second message while a reply runs;
+  * a delete without its confirmation;
+  * a foreign `Host` header.
+* **Model stopped:** a message is refused ("Start it from the Run view to continue"), and the Workstation restarts the
+  model.
+* **Splash killed mid-reply (`kill -9`)**, found and fixed in this milestone.
+  * Before the fix, the turn stayed silent for over ten minutes. Oh My Pi's default automatic retries (10, waits up to
+    300 s) wrapped its own fixed inner retries, about 32 s per attempt.
+  * Inkling's agent configuration now sets `retry.maxRetries: 1` and `retry.maxDelayMs: 10000`.
+  * The chat now records an error with the remedy within about a minute, keeps its history, and continues once the
+    model is restarted.
+* **Service stopped mid-reply**, also found and fixed.
+  * Before the fix, the service had no SIGTERM handler, so the agent, which runs in its own process session, outlived
+    it.
+  * SIGTERM now runs the normal shutdown, which stops each answering agent's whole process group. No agent process is
+    left, and on restart the chat says the reply was interrupted.
+
+## Clean install
+
+A fresh clone was given its own empty data, cache and log roots and its own app location (`config/local.json`). It shared
+only the pinned, already-acquired model, runtime and agent files. Then:
+* `bin/dsink setup` wrote the configuration, recorded the verified model files, recorded the agent patch and built the
+  app. A second run changed nothing, and the doctor reported 0 blocking items.
+* The model started from that install (22.1 s), and the full Workstation chat validator passed there, 11 of 11.
+* This found one gap, now fixed: a new data root pointed at files already acquired had no record of verified files.
+  Setup did not create one, so the model would not start, yet the doctor reported nothing blocking. Setup now writes
+  the record (still without importing or running acquisition), and the doctor blocks when it is missing.

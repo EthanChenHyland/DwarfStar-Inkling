@@ -269,3 +269,67 @@ class ChatTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailureTests(unittest.TestCase):
+    """Inkling M7: the model dying mid-reply, and the service stopping with an agent still answering."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        patcher = mock.patch.object(chats, "ROOT", Path(self.directory.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.directory.cleanup)
+
+    def wait(self, turns, chat_id):
+        deadline = time.time() + 5
+        while turns.progress(chat_id) and time.time() < deadline:
+            time.sleep(0.01)
+        return chats.get(chat_id)
+
+    def test_an_unreachable_model_is_recorded_as_an_error_with_a_remedy(self):
+        class Unreachable(FakeAgent):
+            def request(self, method, params, timeout, on_update=None):
+                if method == "session/prompt":
+                    on_update({"sessionUpdate": "agent_message_chunk", "content": {"text": "Unable to connect. Is the computer able to access the url?"}})
+                    return {"stopReason": "end_turn"}
+                return super().request(method, params, timeout, on_update)
+
+        turns = chats.Turns()
+        chat = chats.create("inkling2-mini-high")
+        turns.start(chat["id"], "hello", ["inkling2-mini"], agent_factory=Unreachable)
+        last = self.wait(turns, chat["id"])["messages"][-1]
+        self.assertEqual(last["role"], "error")
+        self.assertIn("start it again", last["text"])
+
+    def test_shutdown_stops_every_agent_still_answering(self):
+        import threading
+
+        release, stopped = threading.Event(), []
+
+        class Stuck(FakeAgent):
+            def request(self, method, params, timeout, on_update=None):
+                if method == "session/prompt":
+                    release.wait(5)
+                    return {"stopReason": "cancelled"}
+                return super().request(method, params, timeout, on_update)
+
+            def stop_now(self):
+                stopped.append(self)
+                release.set()
+
+        turns = chats.Turns()
+        chat = chats.create("inkling2-mini-high")
+        turns.start(chat["id"], "hello", ["inkling2-mini"], agent_factory=Stuck)
+        deadline = time.time() + 5
+        while not turns.agents and time.time() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(turns.shutdown(), 1)
+        self.assertEqual(len(stopped), 1)
+        self.wait(turns, chat["id"])
+        self.assertEqual(turns.agents, {})
+
+    def test_the_agent_retries_are_bounded(self):
+        from dsink.profiles import BASE_AGENT_CONFIG
+
+        self.assertIn("retry:\n  maxRetries: 1\n  maxDelayMs: 10000\n", BASE_AGENT_CONFIG)
