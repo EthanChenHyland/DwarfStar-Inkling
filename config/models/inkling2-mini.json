@@ -4,7 +4,7 @@
   "family": "Inkling2",
   "display_name": "Inkling 2 Mini",
   "short_name": "Inkling-2-Mini",
-  "summary": "DwarfStar Inkling's one model: Thinking Machines' Inkling 2 Mini, the official release checkpoint (mixed NVFP4/MXFP8/BF16, its native precision) at a pinned revision, served by Inkling's own Splash 1.7.7-m1 with the Inkling-specific DFlash2 draft. Looped MoE: layers 6-17 run exactly 3 passes. Nothing is validated until Inkling measures it.",
+  "summary": "DwarfStar Inkling's one model: Thinking Machines' Inkling 2 Mini, the official release checkpoint (mixed NVFP4/MXFP8/BF16, its native precision) at a pinned revision, served by Inkling's own Splash 1.7.7-m1 with the Inkling-specific DFlash2 draft. Looped MoE: layers 6-17 run exactly 3 passes. Every capability shown is validated on Inkling (docs/M1-BRINGUP.md to docs/M7-CONTEXT.md).",
   "default": true,
   "install_state": "installed",
   "architecture": {
@@ -209,11 +209,11 @@
     "high": "inkling2-mini-l3-high"
   },
   "measured": {
-    "start_s": 10.8,
+    "start_s": 22.0,
     "cold_load_s": 26.1,
     "ttft_s": 0.23,
-    "prefill_tok_s": 446,
-    "prefill_tokens": 2119,
+    "prefill_tok_s": 435,
+    "prefill_tokens": 7956,
     "decode_tok_s": 74,
     "decode_range_tok_s": [
       61.5,
@@ -223,19 +223,28 @@
       0.648,
       0.666
     ],
-    "peak_device_gib": 19.77,
+    "peak_device_gib": 27.65,
     "peak_host_rss_gib": 2.33,
     "served_context_tokens": 131072,
     "evidence": {
-      "bring-up": "Inkling M1, 2026-12-11, two starts (cold then warm), greedy, reasoning_effort low, one request at a time, on Splash 1.7.7-m1 with the DFlash2 draft (Manifests/evidence/m1/bringup-run1.json, bringup.json; docs/M1-BRINGUP.md)"
+      "bring-up": "Inkling M1, 2026-12-11, two starts (cold then warm), greedy, reasoning_effort low, one request at a time, on Splash 1.7.7-m1 with the DFlash2 draft (Manifests/evidence/m1/bringup-run1.json, bringup.json; docs/M1-BRINGUP.md)",
+      "speed and memory": "Inkling M3 and M7, 2026-12-11, vision tower loaded: start 22.0 s; context ladder 8K-124K greedy at effort high (Manifests/evidence/m7/context-ladder*.json; docs/M7-CONTEXT.md). Short-prompt decode and draft acceptance from the M1 bring-up"
     },
     "quality": [
       {
         "name": "Bring-up readiness (M1)",
         "result": "4 of 4 correct",
         "note": "arithmetic, factual, short code (is_prime checked on 16 values) and a 2,119-token lookup; readiness only, not a benchmark"
+      },
+      {
+        "name": "Long-context retrieval (M7)",
+        "result": "12 of 12 facts",
+        "note": "three planted facts at 8K, 32K, 64K and 124K prompt tokens; retrieval only, not a benchmark"
       }
-    ]
+    ],
+    "prefill_32k_tok_s": 369,
+    "tested_context_tokens": 123850,
+    "long_context_decode_tok_s": 42.9
   },
   "format": "release-safetensors",
   "serve": {

@@ -23,7 +23,7 @@ It is a separate product from DwarfStar and DwarfStar Q4 and shares no mutable s
 | Start | 22 s with the vision tower (cold text-only 26 s, warm 11-14 s) |
 | Memory | Metal 20.1 GiB at load; rises as prefix cache to about 28-31 GiB after 124K-token documents; Splash's governor bounds it at 50.8 GiB |
 | Prefill | 435 tok/s at 8K, 369 at 32K, 316 at 64K, 270 at 124K |
-| Decode | 51 tok/s at short contexts, 43 tok/s at 124K; DFlash2 acceptance 65-67% |
+| Decode | 51-56 tok/s at short contexts (62-80 on the bring-up prompts), 43 tok/s at 124K; DFlash2 acceptance 65-67% on the bring-up prompts, 52% across a session of agent and long-context work |
 | Prefix reuse | a follow-up on a 124K-token document in 27 s instead of about 7.5 minutes |
 | Images | `ceil(W/40) x ceil(H/40) + 3` tokens each (99 for 480x320, 2,031 for 2048x1536) |
 

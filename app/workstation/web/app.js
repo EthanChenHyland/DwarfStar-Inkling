@@ -321,9 +321,9 @@ function renderModels() {
   S.modelTab = S.modelTab || S.model;
   const m = modelOf(S.modelTab), d = S.catalog.details[S.modelTab], measured = d.measured || {};
   const assets = d.assets, total = m.disk_bytes;
-  // The catalog's own assets, whatever they are (Inkling: the MLX target directory, which holds the language model, the PLE
-  // table and the vision tower, and the DFlash2 draft); never a fixed list of keys.
-  const KNOWN = { target: ["Model: language model, PLE table, vision tower", TONE[m.id]], draft: ["Draft model", "#6fb59a"] };
+  // The catalog's own assets, whatever they are (Inkling: the release directory, which holds the language model and the
+  // vision tower, and the DFlash2 draft); never a fixed list of keys.
+  const KNOWN = { target: ["Model: language model and vision tower", TONE[m.id]], draft: ["Draft model", "#6fb59a"] };
   const order = Object.keys(assets).map((k) => [k, KNOWN[k]?.[0] || k]);
   const colors = Object.fromEntries(Object.keys(assets).map((k) => [k, KNOWN[k]?.[1] || "#8a8f98"]));
   const plan = m.memory_plan, limit = plan.metal_working_set_gib;
@@ -345,7 +345,7 @@ function renderModels() {
         ${metric("First token", num(measured.ttft_s, 2, "s"), "short prompt")}
         ${metric("Prefill", num(measured.prefill_tok_s, 0, "tok/s"), measured.prefill_32k_tok_s ? `8K prompt · ${measured.prefill_32k_tok_s} at 32K` : "8K prompt")}
         ${metric("Start", num(measured.start_s, 0, "s"), "idle to ready")}
-        ${metric("Memory", plan.planned_gib.toFixed(1) + "<small>GiB</small>", measured.peak_device_gib ? `peak ${measured.peak_device_gib.toFixed(1)} GiB in Splash at 128K` : measured.peak_wired_gib ? `peak ${measured.peak_wired_gib.toFixed(1)} GiB wired` : "planned")}
+        ${metric("Memory", plan.planned_gib.toFixed(1) + "<small>GiB</small>", measured.peak_device_gib ? `peak ${measured.peak_device_gib.toFixed(1)} GiB in Splash at ${measured.tested_context_tokens ? Math.round(measured.tested_context_tokens / 1000) + "K" : "128K"}` : measured.peak_wired_gib ? `peak ${measured.peak_wired_gib.toFixed(1)} GiB wired` : "planned")}
         ${metric("Reasoning", m.reasoning_efforts.length + (m.reasoning_efforts.length === 1 ? "<small>level</small>" : "<small>levels</small>"), m.reasoning_efforts.map((e) => e.toUpperCase()).join(" · "))}
       </div>
       <p class="faint small" style="margin:var(--sp-3) 0 0">Measured on this Mac with Splash-m1. ${esc(measured.evidence?.["speed and memory"] ? "Source: " + measured.evidence["speed and memory"].split("(")[0].trim() + "." : "")}</p>
@@ -360,7 +360,7 @@ function renderModels() {
       <div class="panel"><h2>Quantization</h2><dl class="kv">
         <dt>Routed experts</dt><dd>${esc(m.quantization.experts)}</dd>
         <dt>Dense trunk</dt><dd>${esc(m.quantization.dense)}</dd>
-        <dt>PLE</dt><dd>${esc(m.quantization.ple)}</dd>
+        ${m.quantization.ple ? `<dt>PLE</dt><dd>${esc(m.quantization.ple)}</dd>` : ""}
         <dt>Vision</dt><dd>${esc(m.quantization.vision)}</dd>
         <dt>Draft</dt><dd>${esc(m.quantization.speculative || "")}${splash.since_start?.draft_acceptance_rate != null ? ` · <b>${Math.round(100 * splash.since_start.draft_acceptance_rate)} %</b> accepted this run` : ""}</dd>
         <dt>KV cache</dt><dd>${esc(m.cache.k_cache_dtype)} K and V · ${(m.cache.kv_bytes_per_token / 1024).toFixed(1)} KiB per token</dd>
@@ -376,7 +376,7 @@ function renderModels() {
       <div class="panel"><h2>Storage <span class="muted small">${gib(total)} on disk</span></h2>
         <div class="bar">${order.map(([k]) => `<span style="width:${100 * assets[k].bytes / total}%;background:${colors[k]}"></span>`).join("")}</div>
         <div class="legend">${order.map(([k, label]) => `<span><i style="background:${colors[k]}"></i>${label} ${gib(assets[k].bytes)}</span>`).join("")}</div>
-        <p class="muted small" style="margin:var(--sp-3) 0 0">The model, draft and vision projector stay in unified memory; the PLE table stays on disk and is read row by row.</p>
+        <p class="muted small" style="margin:var(--sp-3) 0 0">The model, its vision tower and the draft stay in unified memory; nothing is read from disk per token.</p>
         <details class="disclosure" style="margin-top:var(--sp-3)"><summary class="small">Files and hashes</summary>
           <table class="files" style="margin-top:var(--sp-2)"><tbody>${order.map(([k, label]) => `<tr><td class="muted">${label}</td><td class="mono small">${esc(assets[k].file)}<div class="faint">${esc(assets[k].sha256)}</div></td></tr>`).join("")}</tbody></table></details>
       </div>
@@ -450,7 +450,7 @@ function renderLive() {
       </div>
       <p class="faint small section">${(model?.backend?.telemetry?.routing || "unavailable") !== "unavailable"
         ? "Router and expert activity and PLE row reads are reported as aggregates (sampled selections on request) in the Advanced view."
-        : "Not reported by Splash: router selections and expert activity. Draft totals, the n-gram row store, prefix reuse and memory are in the Advanced view's runtime cards; the router regions are labelled instead of drawing estimates."}</p>`;
+        : "Not reported by Splash: router selections and expert activity. Draft totals, prefix reuse, image encodes and memory are in the Advanced view's runtime cards; the router regions are labelled instead of drawing estimates."}</p>`;
   }
   const metric = (label, value, sub = "") => `<div class="metric"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
   const ms = (v) => v == null ? NA : v >= 1000 ? (v / 1000).toFixed(2) + "<small>s</small>" : Math.round(v) + "<small>ms</small>";
