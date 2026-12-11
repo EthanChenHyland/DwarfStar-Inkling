@@ -103,6 +103,14 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
                       "detail": "roots overridden in the environment: this checkout's links belong to its configured roots"})
     else:
         links = instance.ensure_checkout_links(apply=False)
+        # Until Inkling's own agent copy is installed (the agent milestone), the vendor link has nothing to point at:
+        # that is deferred, not a failure, and the other links are still made.
+        deferred = [r for r in links if r["link"] == instance.VENDOR_LINK and r["action"] == "unavailable"
+                    and not paths.omp().exists()]
+        links = [r for r in links if r not in deferred]
+        if deferred:
+            steps.append({"step": "Agent sources link", "result": "deferred",
+                          "detail": f"{instance.VENDOR_LINK}: Inkling's own agent copy is not installed (agent milestone)"})
         blocked = [r for r in links if r["action"] in ("refused", "unavailable")]
         if blocked:
             steps.append({"step": "Checkout links", "result": "failed",

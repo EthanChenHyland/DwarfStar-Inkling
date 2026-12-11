@@ -115,10 +115,13 @@ class PathTests(unittest.TestCase):
             spy = Path(folder) / "python"
             spy.write_text("#!/bin/sh\nenv\n")
             spy.chmod(0o755)
-            env = {"PATH": "/usr/bin:/bin", "HOME": folder, **PRODUCTION_ENV, "DSINK_PYTHON": str(spy)}
+            q4 = {"DSQ4_DATA": str(identity.Q4.roots()["data"]), "DSQ4_ASSETS": str(identity.Q4.roots()["assets"])}
+            env = {"PATH": "/usr/bin:/bin", "HOME": folder, **PRODUCTION_ENV, **q4, "DSINK_PYTHON": str(spy), "DSINK_KEEP": "1"}
             result = subprocess.run([str(ROOT / "bin/dsink"), "models"], env=env, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("DWARFSTAR_", result.stdout)
+            self.assertNotIn("DSQ4_", result.stdout)
+            self.assertIn("DSINK_KEEP=1", result.stdout)
 
     def test_this_test_process_has_no_production_variables(self):
         self.assertFalse([k for k in os.environ if k.startswith(Production.ENV_PREFIX)])

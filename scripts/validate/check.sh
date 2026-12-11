@@ -3,7 +3,7 @@
 set -e
 here="$(cd "$(dirname "$0")/../.." && pwd -P)"
 cd "$here"
-for name in $(env | sed -n 's/^\(\(DWARFSTAR\|DSQ4\)_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
+for name in $(env | sed -n -E 's/^((DWARFSTAR|DSQ4)_[A-Za-z0-9_]*)=.*/\1/p'); do unset "$name"; done
 python="${DSINK_PYTHON:-$(command -v python3.12 || command -v python3)}"
 scratch="$(mktemp -d)"; trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/assets" "$scratch/data" "$scratch/cache" "$scratch/logs"

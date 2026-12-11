@@ -390,8 +390,12 @@ def ensure_checkout_links(code: Path | None = None, targets: dict[str, Path] | N
 
 def link_agent_tool_data() -> list[dict]:
     """`generate` and `setup`: this checkout's links, unless the roots are temporary (then only the target folders
-    are made, and the checkout is left exactly as it was)."""
+    are made, and the checkout is left exactly as it was). The vendor link waits for Inkling's own agent copy."""
     targets = checkout_link_targets()
+    from dsink.paths import omp
+
+    if not omp().exists():
+        targets.pop(VENDOR_LINK, None)
     if temporary_roots():
         for name in ("agent-tools/state", "agent-tools/cache"):
             targets[name].mkdir(parents=True, exist_ok=True)
