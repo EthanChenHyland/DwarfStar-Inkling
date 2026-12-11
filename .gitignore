@@ -20,8 +20,8 @@ __pycache__/
 node_modules/
 *.log
 *.jsonl
-.omp-dsq4-*/
-.dsq4-*/
+.omp-dsink-*/
+.dsink-*/
 local-data/
 /state/
 /cache/
@@ -44,7 +44,7 @@ acp/vendor/
 
 # Workstation chats and local data roots
 chats/
-dsq4-data/
+dsink-data/
 *.sqlite
 .env
 *.pem

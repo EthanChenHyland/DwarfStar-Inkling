@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Build DwarfStar Q4.app.
+"""Build DwarfStar Inkling.app.
 
     build.py --output BINARY                 compile only
     build.py --bundle PATH.app               compile, assemble a new bundle at PATH (must not exist), ad-hoc sign
     build.py --install PATH.app              build, verify, then replace PATH safely: the previous bundle is moved to
                                              <cache>/build/app-rollback/ (printed), never left beside the app
 
-The bundle records the repository location (``DwarfStarQ4Home``) and revision so the app can start the local service
-and a bug report names the build. Its icon is rendered from app/workstation/icon/dsq4.svg at build time. It
+The bundle records the repository location (``DwarfStarInklingHome``) and revision so the app can start the local service
+and a bug report names the build. Its icon is rendered from app/workstation/icon/dsink.svg at build time. It
 contains no model data and no user settings.
 """
 import json
@@ -22,9 +22,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "src"))
-from dsq4.identity import BUNDLE_ID, EXECUTABLE, require_isolated  # noqa: E402  (no root resolution, no side effects)
-# The bundle carries the product version (src/dsq4/__init__.py), so a bug report from the app names the release.
-VERSION = next(line.split('"')[1] for line in (REPO / "src/dsq4/__init__.py").read_text().splitlines() if line.startswith("__version__"))
+from dsink.identity import BUNDLE_ID, EXECUTABLE, require_isolated  # noqa: E402  (no root resolution, no side effects)
+# The bundle carries the product version (src/dsink/__init__.py), so a bug report from the app names the release.
+VERSION = next(line.split('"')[1] for line in (REPO / "src/dsink/__init__.py").read_text().splitlines() if line.startswith("__version__"))
 
 
 def revision() -> str:
@@ -70,7 +70,7 @@ def verify(app: Path) -> dict:
     if signed.returncode:
         problems.append("signature: " + signed.stderr.strip())
     return {"ok": not problems, "problems": problems, "version": info.get("CFBundleShortVersionString"),
-            "revision": info.get("DwarfStarQ4Revision"), "identifier": info.get("CFBundleIdentifier")}
+            "revision": info.get("DwarfStarInklingRevision"), "identifier": info.get("CFBundleIdentifier")}
 
 
 def install(app: Path) -> dict:
@@ -79,12 +79,12 @@ def install(app: Path) -> dict:
     import time
 
     sys.path.insert(0, str(REPO / "src"))
-    from dsq4 import paths
+    from dsink import paths
 
     require_isolated(app, "The app install target")  # never production DwarfStar Workstation.app
     rollback_root = paths.CACHE / "build" / "app-rollback"
     rollback_root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="dsq4-install-", dir=rollback_root) as temporary:
+    with tempfile.TemporaryDirectory(prefix="dsink-install-", dir=rollback_root) as temporary:
         fresh = Path(temporary) / app.name
         assemble(fresh)
         checked = verify(fresh)
@@ -110,30 +110,30 @@ def assemble(app: Path) -> None:
         sys.path.insert(0, sys_path)
     import build_icon
 
-    with tempfile.TemporaryDirectory(prefix="dsq4-app-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="dsink-app-") as temporary:
         staged = Path(temporary) / app.name
         (staged / "Contents/MacOS").mkdir(parents=True)
         (staged / "Contents/Resources").mkdir()
         compile_to(staged / "Contents/MacOS" / EXECUTABLE)
         icon = build_icon.build(Path(temporary) / "icon")
-        shutil.copy(icon, staged / "Contents/Resources/DwarfStar Q4.icns")
+        shutil.copy(icon, staged / "Contents/Resources/DwarfStar Inkling.icns")
         info = {
-            "CFBundleDisplayName": "DwarfStar Q4",
-            "CFBundleName": "DwarfStar Q4",
+            "CFBundleDisplayName": "DwarfStar Inkling",
+            "CFBundleName": "DwarfStar Inkling",
             "CFBundleExecutable": EXECUTABLE,
             "CFBundleIdentifier": BUNDLE_ID,
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
-            "CFBundleIconFile": "DwarfStar Q4",
+            "CFBundleIconFile": "DwarfStar Inkling",
             "CFBundleInfoDictionaryVersion": "6.0",
             "LSApplicationCategoryType": "public.app-category.developer-tools",
             "LSArchitecturePriority": ["arm64"],
             "LSMinimumSystemVersion": "14.0",
             "NSHighResolutionCapable": True,
             "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
-            "DwarfStarQ4Home": str(REPO),
-            "DwarfStarQ4Revision": revision(),
+            "DwarfStarInklingHome": str(REPO),
+            "DwarfStarInklingRevision": revision(),
         }
         with (staged / "Contents/Info.plist").open("wb") as stream:
             plistlib.dump(info, stream)

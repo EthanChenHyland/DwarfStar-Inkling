@@ -1,4 +1,4 @@
-/* DwarfStar Q4 user interface.
+/* DwarfStar Inkling user interface.
  * Plain JavaScript, no dependencies, no network access beyond the local service. */
 "use strict";
 
@@ -9,7 +9,7 @@ const S = {
   source: null, connected: false,
   listeners: [],
 };
-const TONE = { qwen4: "var(--scope)", "qwen4-abliterated": "var(--cyber)" };
+const TONE = { "inkling2-mini": "var(--scope)" };
 const $ = (selector, root = document) => root.querySelector(selector);
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,7 +20,7 @@ const plain = (value, digits = 1) => value == null || Number.isNaN(value) ? "–
 const ktok = (tokens) => tokens == null ? "–" : Math.round(tokens / 1024) + "K";
 const modelOf = (id) => S.catalog.models.find((m) => m.id === id);
 const profileOf = (model, effort) => S.catalog.profiles.find((p) => p.model === model && p.reasoning_effort === effort);
-const profileLabel = (id) => id ? (S.catalog.profiles.find((p) => p.id === id)?.label || id).replace("DwarfStar Q4 ", "") : "";
+const profileLabel = (id) => id ? (S.catalog.profiles.find((p) => p.id === id)?.label || id).replace("DwarfStar Inkling ", "") : "";
 const runningModel = () => (S.state?.running_models || [])[0] || null;
 
 async function api(path, body) {
@@ -94,7 +94,7 @@ function renderNav() {
   const busy = S.state?.lifecycle?.busy;
   const state = running ? S.state.models[running] : null;
   dot.className = "dot " + (busy ? "busy" : running ? (state.healthy ? "ready" : "bad") : "");
-  $("#nav-model").textContent = running ? (profileLabel(currentProfile()) || modelOf(running).display_name.replace("DwarfStar Q4 ", "")) : "No model running";
+  $("#nav-model").textContent = running ? (profileLabel(currentProfile()) || modelOf(running).display_name.replace("DwarfStar Inkling ", "")) : "No model running";
   $("#nav-phase").textContent = busy ? "Switching…" : running ? (state.healthy ? "Ready" : "Not healthy") : (S.connected ? "Offline" : "Connecting…");
 }
 function show(view) {
@@ -113,21 +113,22 @@ function show(view) {
 
 /* -------------------------------------------------------------------- run */
 /* One-line guidance per model; the numbers next to it come from the catalog's measurements. */
-const GUIDE = { qwen4: "DwarfStar Q4's default model: text, tools, agent and still images, at four reasoning levels.",
-  "qwen4-abliterated": "The same model with its refusals removed: text, tools, agent and still images, at four reasoning levels. It does not decline requests." };
-/* What each reasoning level is for, from M5's comparison (docs/M5-REASONING.md). Same model, context, draft, vision and tools. */
+const GUIDE = { "inkling2-mini": "DwarfStar Inkling's one model (fixed 3 loop passes). Text bring-up only; tools, agent and images are not validated yet." };
+/* Inkling 2's reasoning efforts, as its chat template maps them. Not compared on Inkling yet: these say what each level asks for, not how it performs. */
 const LEVELS = {
-  off: "No reasoning. Quickest; fine for simple edits, but makes more tool-format slips.",
-  low: "Brief reasoning. Everyday coding: as correct as HIGH on M5's tasks at about half the time.",
-  high: "Deeper reasoning for hard debugging. Slower, and can over-think small tasks.",
-  xhigh: "Longest reasoning, for rare hard problems. Slowest.",
+  none: "Effort 0.0. The model still reasons briefly (model card). Unvalidated.",
+  minimal: "Effort 0.1. Unvalidated.",
+  low: "Effort 0.2. Unvalidated.",
+  medium: "Effort 0.7. Unvalidated.",
+  high: "Effort 0.9, the model's own default. Unvalidated.",
+  xhigh: "Effort 0.99, the highest the template allows. Unvalidated.",
 };
 const defaultEffort = (model) => S.catalog.profiles.find((p) => p.model === model && p.default)?.reasoning_effort;
 // The profile the Workstation is on: the running agent's if one was launched from here, else the one selected.
 const currentProfile = () => S.state?.active_profile || S.state?.selected_profile;
 // A model is startable only when its weights and pinned runtime are installed (catalog install_state); in M0 nothing is.
 const installed = (m) => m && m.install_state === "installed";
-const shortName = (text) => String(text || "").replace("DwarfStar Q4 ", "");
+const shortName = (text) => String(text || "").replace("DwarfStar Inkling ", "");
 function runningLine() {
   const running = runningModel(), busy = S.state?.lifecycle?.busy;
   if (busy) return `<span class="status busy">Switching…</span>`;
@@ -164,7 +165,7 @@ function renderRun() {
   const short = available != null && !isRunning && available + freed < requirement.required_gib;
   const label = shortName(profile.label);
   const action = !installed(model) && !isRunning
-    ? `<button class="primary" id="launch" disabled title="Qwen4-35B-A3B and its Splash runtime are not installed yet">Not installed</button>`
+    ? `<button class="primary" id="launch" disabled title="Inkling 2 Mini and its Splash runtime are not installed yet">Not installed</button>`
     : isActive
     ? `<button class="ghost" id="open-zed">Open in Zed</button><button class="danger" id="stop" ${busy ? "disabled" : ""}>Stop</button>`
     : isRunning
@@ -207,7 +208,7 @@ function renderRun() {
       <div class="panel"><h2>Agent</h2>
         <dl class="kv">
           <dt>In Zed</dt><dd>Agent panel → + → <b>${esc(profile.label)}</b></dd>
-          <dt>Launcher</dt><dd class="mono">dsq4-acp --profile ${esc(profile.id)}</dd>
+          <dt>Launcher</dt><dd class="mono">dsink-acp --profile ${esc(profile.id)}</dd>
           <dt>Tools</dt><dd>Workspace, shell, browser${model.image_input ? ", images" : " (text only)"}</dd>
           <dt>Tool approval</dt><dd><b>${esc(permissions.label || "–")}</b> · <a href="#settings" id="run-approval">Change</a></dd>
         </dl>
@@ -262,15 +263,15 @@ function stageBar() {
 function switchSummary(profile, running, requirement, available, freed) {
   const answering = (S.state.answering_chats || []).length;
   const runningLabel = running ? (profileLabel(S.state.active_profile) || modelOf(running).display_name) : null;
-  return `<div class="notice switch-summary" style="margin-top:14px"><b>Before switching to ${esc(profile.label.replace("DwarfStar Q4 ", ""))}</b>
-    <ul>${running && running !== S.model ? `<li>${esc(runningLabel.replace("DwarfStar Q4 ", ""))} will be stopped (pid ${S.state.models[running].pid}) once ${esc(shortName(modelOf(S.model).display_name))} passes its checks; Zed sessions on it lose their model until you switch back.</li>` : ""}
+  return `<div class="notice switch-summary" style="margin-top:14px"><b>Before switching to ${esc(profile.label.replace("DwarfStar Inkling ", ""))}</b>
+    <ul>${running && running !== S.model ? `<li>${esc(runningLabel.replace("DwarfStar Inkling ", ""))} will be stopped (pid ${S.state.models[running].pid}) once ${esc(shortName(modelOf(S.model).display_name))} passes its checks; Zed sessions on it lose their model until you switch back.</li>` : ""}
       ${answering ? `<li>${answering} chat${answering === 1 ? " is" : "s are"} still answering and will be interrupted.</li>` : ""}
       <li>Needs ${requirement.required_gib.toFixed(1)} GiB available${available != null ? `; ${(available + freed).toFixed(1)} GiB will be` : ""}.</li></ul>
     <div class="row"><button class="primary small-button" id="switch-confirm">Switch now</button><button class="ghost small-button" id="switch-cancel">Cancel</button></div></div>`;
 }
 /* The reasoning level last used with each model is remembered on this Mac. */
-function rememberEffort() { try { const all = JSON.parse(localStorage.getItem("dsq4.effort") || "{}"); all[S.model] = S.effort; localStorage.setItem("dsq4.effort", JSON.stringify(all)); } catch {} }
-function rememberedEffort(id) { try { return JSON.parse(localStorage.getItem("dsq4.effort") || "{}")[id]; } catch { return null; } }
+function rememberEffort() { try { const all = JSON.parse(localStorage.getItem("dsink.effort") || "{}"); all[S.model] = S.effort; localStorage.setItem("dsink.effort", JSON.stringify(all)); } catch {} }
+function rememberedEffort(id) { try { return JSON.parse(localStorage.getItem("dsink.effort") || "{}")[id]; } catch { return null; } }
 function selectModel(id) {
   S.model = id; S.pendingSwitch = null;
   const efforts = modelOf(id).reasoning_efforts, remembered = rememberedEffort(id);
@@ -298,7 +299,7 @@ async function lifecycle(path, body) {
       }
     }
   } catch {
-    toast("Lost contact with the DwarfStar Q4 service; showing its current state.");
+    toast("Lost contact with the DwarfStar Inkling service; showing its current state.");
   } finally { S.busy = false; S.renderedKey = null; await refreshState(); refreshLiveSoon(); }
 }
 function fmtDuration(seconds) { const s = Math.round(seconds); return s < 90 ? s + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h"; }
@@ -325,7 +326,7 @@ function renderModels() {
   S.modelTab = S.modelTab || S.model;
   const m = modelOf(S.modelTab), d = S.catalog.details[S.modelTab], measured = d.measured || {};
   const assets = d.assets, total = m.disk_bytes;
-  // The catalog's own assets, whatever they are (Q4: the MLX target directory, which holds the language model, the PLE
+  // The catalog's own assets, whatever they are (Inkling: the MLX target directory, which holds the language model, the PLE
   // table and the vision tower, and the DFlash2 draft); never a fixed list of keys.
   const KNOWN = { target: ["Model: language model, PLE table, vision tower", TONE[m.id]], draft: ["Draft model", "#6fb59a"] };
   const order = Object.keys(assets).map((k) => [k, KNOWN[k]?.[0] || k]);
@@ -520,19 +521,19 @@ function renderSettings() {
         <button class="ghost small-button" id="full-auto-no">Cancel</button></div></div>` : ""}
     </div>
     <div class="panel section"><h2>Zed</h2>
-      <dl class="kv"><dt>Agent entries</dt><dd>${S.catalog.profiles.length} DwarfStar Q4 agents, one per model and reasoning level, launched with <span class="mono">bin/dsq4-acp</span></dd>
-        <dt>Install or update</dt><dd class="mono">bin/dsq4 zed --apply</dd>
-        <dt>Shared conversations</dt><dd>Chats → Zed lists DwarfStar Q4 threads from Zed; a chat's menu has Open in Zed. One client writes to a conversation at a time.</dd></dl>
+      <dl class="kv"><dt>Agent entries</dt><dd>${S.catalog.profiles.length} DwarfStar Inkling agents, one per model and reasoning level, launched with <span class="mono">bin/dsink-acp</span></dd>
+        <dt>Install or update</dt><dd class="mono">bin/dsink zed --apply</dd>
+        <dt>Shared conversations</dt><dd>Chats → Zed lists DwarfStar Inkling threads from Zed; a chat's menu has Open in Zed. One client writes to a conversation at a time.</dd></dl>
     </div>
     <div class="panel section about"><h2>About</h2>
       <div class="row about-row">${PRODUCT_MARK}
-        <div><b>DwarfStar Q4</b> <span class="muted">${esc(S.version?.dsq4 || "")}</span>
-          <div class="small muted">Local inference on Apple Silicon: one model (Qwen4-35B-A3B) on a pinned Splash runtime (${esc(S.version?.runtime || "…")})${S.version?.revision ? `, build ${esc(S.version.revision)}` : ""}.</div>
-          <div class="small faint">MIT License · <a href="https://github.com/EthanChenHyland/DwarfStar Q4" rel="noopener">github.com/EthanChenHyland/DwarfStar Q4</a></div></div></div>
+        <div><b>DwarfStar Inkling</b> <span class="muted">${esc(S.version?.dsink || "")}</span>
+          <div class="small muted">Local inference on Apple Silicon: one model (Inkling 2 Mini) on a pinned Splash runtime (${esc(S.version?.runtime || "…")})${S.version?.revision ? `, build ${esc(S.version.revision)}` : ""}.</div>
+          <div class="small faint">MIT License · <a href="https://github.com/EthanChenHyland/DwarfStar Inkling" rel="noopener">github.com/EthanChenHyland/DwarfStar Inkling</a></div></div></div>
     </div>
     <div class="panel section"><h2>Data</h2>
       ${roots ? `<dl class="kv">${roots.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono small">${esc(v)}</dd>`).join("")}</dl>` : `<span class="muted">Loading…</span>`}
-      <p class="faint small" style="margin:var(--sp-3) 0 0">Disk use and safe cleanup: <span class="mono">bin/dsq4 storage</span> and <span class="mono">bin/dsq4 cache clean</span> (dry run unless --apply).</p>
+      <p class="faint small" style="margin:var(--sp-3) 0 0">Disk use and safe cleanup: <span class="mono">bin/dsink storage</span> and <span class="mono">bin/dsink cache clean</span> (dry run unless --apply).</p>
     </div>
     <div class="panel section"><h2>Deleted chats</h2>
       <div class="row small" id="trash-row"><span class="muted">${S.trash ? (S.trash.chats ? `${S.trash.chats} deleted chat${S.trash.chats === 1 ? "" : "s"} (${(S.trash.bytes / 2 ** 20).toFixed(1)} MB), kept until you empty the trash. Nothing is removed on a timer.` : "The chat trash is empty.") : "Loading…"}</span>
@@ -598,5 +599,5 @@ async function firstRun(requested) {
   banner.querySelector("button").onclick = () => window.Setup?.open();
   $("#main").prepend(banner);
 }
-window.DwarfStarQ4 = { S, api, esc, modelOf, runningModel, TONE, show, toast, gib, runningLine, liveModeSwitch, bindLiveModes, profileLabel };
+window.DwarfStarInkling = { S, api, esc, modelOf, runningModel, TONE, show, toast, gib, runningLine, liveModeSwitch, bindLiveModes, profileLabel };
 boot();

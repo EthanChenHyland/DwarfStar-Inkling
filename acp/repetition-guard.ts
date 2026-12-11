@@ -57,5 +57,5 @@ export class RepetitionGuard {
  /** Scalars only, for receipts and tests. */
  summary(){return {armed:this.armed,tripped:this.tripped,reasoning_words:this.channels.reasoning.words,content_words:this.channels.content.words,min_distinct_ratio:{reasoning:Math.round(this.peak.reasoning*1000)/1000,content:Math.round(this.peak.content*1000)/1000}};}
 }
-export const GUARD_STOPPED=(t:GuardTrip)=>`DwarfStar Q4 stopped this model response: its ${t.channel==='reasoning'?'reasoning':'reply'} was repeating itself (repetition guard, after ${t.words.toLocaleString('en-US')} words; ${Math.round(t.distinct_ratio*100)}% of recent phrasing was new). Nothing from this response was run.`;
+export const GUARD_STOPPED=(t:GuardTrip)=>`DwarfStar Inkling stopped this model response: its ${t.channel==='reasoning'?'reasoning':'reply'} was repeating itself (repetition guard, after ${t.words.toLocaleString('en-US')} words; ${Math.round(t.distinct_ratio*100)}% of recent phrasing was new). Nothing from this response was run.`;
 export const GUARD_CONTINUE='Your previous response was stopped because its reasoning started repeating the same text. Do not restart or repeat the analysis. Take the next concrete step now: one tool call, or the final answer if the task is done.';

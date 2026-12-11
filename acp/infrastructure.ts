@@ -9,13 +9,13 @@ import {GUARD_CONTINUE} from './repetition-guard.ts';
 export function installInfrastructure(pi:any,options:any={}){
  const settings=infrastructureSettings(options.settings),l=new Latency({...options,enabled:settings.telemetry_enabled});
  const core=new Lifecycle((name,data)=>observe(()=>l.event(name,data)));(l as any).control=core;(l as any).settings=settings;
- const source=options.provider??Bun.YAML.parse(readFileSync(ROOT+'/'+(activeProfile().provider_config??'acp/models.yml'),'utf8')).providers['dsq4-local'];
- pi.registerProvider('dsq4-local',{...source,authHeader:false,apiKey:'none',api:API,models:source.models.map((m:any)=>({...m,api:API})),streamSimple:(model:any,context:any,opts:any)=>guardedStream(model,context,opts,l,{...options.transport,lifecycle:core,recoveryEnabled:settings.recovery_enabled})});
+ const source=options.provider??Bun.YAML.parse(readFileSync(ROOT+'/'+(activeProfile().provider_config??'acp/models.yml'),'utf8')).providers['dsink-local'];
+ pi.registerProvider('dsink-local',{...source,authHeader:false,apiKey:'none',api:API,models:source.models.map((m:any)=>({...m,api:API})),streamSimple:(model:any,context:any,opts:any)=>guardedStream(model,context,opts,l,{...options.transport,lifecycle:core,recoveryEnabled:settings.recovery_enabled})});
  let ctx:any,recoveryUsed=false,queued=false,recovering=false,freshUser=false,recoveryCause:any=null,guardUsed=false;
  const on=(name:string,fn:any)=>pi.on(name,(e:any,c:any)=>{ctx=c;const failed=()=>observe(()=>l.event('collection_error',{component:name,control_action:'none'}));try{const v=fn(e,c);return v?.catch?v.catch(failed):v;}catch{failed();}});
  on('session_start',async(_e:any,c:any)=>{
   core.session=c.sessionManager.getSessionId();core.workspace=c.cwd??options.workspace??null;l.session=core.session;
-  if(c.modelRegistry&&pi.setModel){const bound=c.modelRegistry.find('dsq4-local','qwen4-35b-a3b');if(!bound||bound.api!==API||!await pi.setModel(bound))throw new Error('DwarfStar Q4 transport guard binding failed');}
+  if(c.modelRegistry&&pi.setModel){const bound=c.modelRegistry.find('dsink-local','inkling-2-mini');if(!bound||bound.api!==API||!await pi.setModel(bound))throw new Error('DwarfStar Inkling transport guard binding failed');}
   observe(()=>l.event('session_start',{profile:activeProfile().name,tool_names:pi.getActiveTools(),capabilities:'agent-tools/extension.ts environmental bootstrap',recovery_enabled:settings.recovery_enabled,telemetry_enabled:settings.telemetry_enabled}));
  });
  on('input',(e:any)=>{if(e.source!=='extension')freshUser=true;});
@@ -40,7 +40,7 @@ export function installInfrastructure(pi:any,options:any={}){
    if(guardUsed){if(!r.exhaustion_logged){r.exhaustion_logged=true;core.event('repetition_guard_exhausted',{limit:1});}return;}
    guardUsed=true;queued=true;core.event('repetition_guard_continue',{attempt:1,limit:1});
    if(stopHook)return {continue:true,additionalContext:GUARD_CONTINUE};
-   pi.sendMessage({customType:'dsq4-repetition-guard',display:false,content:GUARD_CONTINUE},{deliverAs:'nextTurn',triggerTurn:true});return;
+   pi.sendMessage({customType:'dsink-repetition-guard',display:false,content:GUARD_CONTINUE},{deliverAs:'nextTurn',triggerTurn:true});return;
   }
   // No observation, incomplete parser or pending tool can manufacture this signal.
   if(!r.signal||!INFRA.has(r.status))return;
@@ -56,7 +56,7 @@ export function installInfrastructure(pi:any,options:any={}){
   core.event('recovery_started',{condition:decision.reason,classification:r.status,attempt:1,limit:1,inspection:decision.inspection,side_effect_policy:'No direct replay; resume original task through normal tool approval/boundary path.'});
   const context=RECOVERY+(decision.inspection?.length?'\nObserved local operation state (use original tool path; do not repeat committed work): '+JSON.stringify(decision.inspection):'');
   if(stopHook)return {continue:true,additionalContext:context};
-  pi.sendMessage({customType:'dsq4-infrastructure-recovery',display:false,content:context},{deliverAs:'nextTurn',triggerTurn:true});
+  pi.sendMessage({customType:'dsink-infrastructure-recovery',display:false,content:context},{deliverAs:'nextTurn',triggerTurn:true});
  };
  on('session_stop',(e:any,c:any)=>recover(e,c,true));
  on('before_provider_request',()=>{observe(()=>{l.provider_passes++;l.event('provider_pass_start',{...core.facts(),provider_pass:l.provider_passes});});queued=false;});

@@ -1,4 +1,4 @@
-"""DwarfStar Q4 development boundary; no shared benchmark/runtime policy changes."""
+"""DwarfStar Inkling development boundary; no shared benchmark/runtime policy changes."""
 
 from pathlib import Path
 import json, os, sys
@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / "src"))
 sys.path.insert(0, str(ROOT))
 from policy.sandbox import policy, check_workspace as strict_check_workspace
-from dsq4 import catalog, paths as ds_paths, telemetry
-from dsq4.approval_policy import mode
+from dsink import catalog, paths as ds_paths, telemetry
+from dsink.approval_policy import mode
 
 # cache/ and state/ are links into the local data root; sandbox rules need the real locations.
 CACHE = (ROOT / "cache").resolve()
@@ -22,7 +22,7 @@ def check_workspace(workspace):
     import hashlib, re, shutil, tempfile
 
     root = Path(workspace).resolve()
-    for blobs in root.glob(".omp-dsq4-*-agent/blobs"):
+    for blobs in root.glob(".omp-dsink-*-agent/blobs"):
         if blobs.is_symlink() or blobs.parent.is_symlink() or not blobs.is_dir():
             continue
         groups = {}
@@ -97,27 +97,27 @@ def tooling_policy(workspace, read_extra=()):
     ]:
         rules += "(deny file-read* file-write* (subpath " + json.dumps(str(Path.home() / path)) + "))\n"
     rules += '(deny file-read* file-write* (subpath "/Library/Keychains"))\n'
-    # Production DwarfStar is never the Q4 agent's to read or write: its checkout, roots, app and the global agent
-    # install it patched (dsq4.identity.Production), whatever the workspace.
-    from dsq4.identity import Production
+    # Production DwarfStar and DwarfStar Q4 are never the Inkling agent's to read or write: their checkouts, roots, apps
+    # and the global agent install production patched (dsink.identity.FROZEN_PRODUCTS), whatever the workspace.
+    from dsink.identity import FROZEN_PORTS, frozen_roots
 
-    for path in Production.all_roots():
+    for path in frozen_roots():
         rules += "(deny file-read* file-write* (subpath " + json.dumps(str(path)) + "))\n"
     rules += '(deny process-exec (literal "/usr/bin/security") (literal "/opt/homebrew/bin/brew"))\n'
     # The Workstation service controls approval mode, models and chats. A sandboxed agent must not reach it,
     # or a Workspace Auto chat could switch the installation to Full Auto. Later rules win in seatbelt.
-    for port in sorted({telemetry.DEFAULT_HTTP_PORT, telemetry.http_port(), *Production.PORTS}):
+    for port in sorted({telemetry.DEFAULT_HTTP_PORT, telemetry.http_port(), *FROZEN_PORTS}):
         rules += '(deny network-outbound (remote tcp "localhost:' + str(int(port)) + '"))\n'
     # M13: the agent's telemetry datagrams (acp/events.ts: tool events and inference receipts, numbers only) leave from
     # a UDP socket bound to loopback, which Seatbelt treats as a bind; before this every one was refused (EPERM) and
     # dropped. Loopback binds only; production DwarfStar's ports stay closed to UDP as to TCP.
     rules += '(allow network-bind (local udp "localhost:*"))\n'
-    for port in sorted(Production.PORTS):
+    for port in sorted(FROZEN_PORTS):
         rules += '(deny network-outbound (remote udp "localhost:' + str(int(port)) + '"))\n'
     return rules
 
 
-GIT_PUSH_HELPER = "dsq4-push-denied"
+GIT_PUSH_HELPER = "dsink-push-denied"
 GIT_PUSH_DENIAL = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.{GIT_PUSH_HELPER}://.pushInsteadOf", "GIT_CONFIG_VALUE_0": ""}
 
 
@@ -127,10 +127,10 @@ def environment(workspace, temp):
     optional = ":" + str(bundled_pnpm) if (bundled_pnpm / "pnpm").exists() else ""
     result = {
         **ds_paths.child_environment(),
-        "DSQ4_TOOLING_ACTIVE": "1",
-        "DSQ4_AGENT_TOOLS": str(ROOT),
-        "DSQ4_WORKSPACE": str(workspace),
-        "DSQ4_APPROVAL_MODE": mode(),
+        "DSINK_TOOLING_ACTIVE": "1",
+        "DSINK_AGENT_TOOLS": str(ROOT),
+        "DSINK_WORKSPACE": str(workspace),
+        "DSINK_APPROVAL_MODE": mode(),
         "V7_SEATBELT_ACTIVE": "0" if mode() == "full_auto" else "1",
         "PATH": str(ROOT / "bin") + ":" + str(Path.home() / ".bun/bin") + ":/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" + optional,
         "NODE_PATH": str(ROOT / "node_modules"),
@@ -158,7 +158,7 @@ def environment(workspace, temp):
         "MAC_CHROMIUM_TMPDIR": str(temp),
     }
     if mode() == "full_auto":
-        # These are DwarfStar Q4-imposed Safe Auto blocks, not OS authorization.
+        # These are DwarfStar Inkling-imposed Safe Auto blocks, not OS authorization.
         # Full Auto must not silently substitute a failing SSH/askpass command. The push rewrite stays (M12): git push
         # is denied to agent sessions in every mode.
         for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT", "GIT_SSH_COMMAND", "GIT_ASKPASS"):

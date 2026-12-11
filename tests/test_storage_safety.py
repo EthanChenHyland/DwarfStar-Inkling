@@ -1,7 +1,7 @@
 """M12.5: what storage calls referenced comes from the catalog, and nothing referenced can be offered or removed.
 
 A temporary assets root holds a directory asset (MLX target: shards, config, processor, marker), a DFlash2 draft, a
-single-file asset, a pinned runtime, Q4's tools and manifests, plus a true orphan and obsolete experiments. Large
+single-file asset, a pinned runtime, Inkling's tools and manifests, plus a true orphan and obsolete experiments. Large
 files are sparse, so nothing here depends on the real model.
 """
 import json
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dsq4 import catalog, paths, storage
+from dsink import catalog, paths, storage
 
 TARGET = "Models/Fam/org--Model-4bit@" + "a" * 40
 OLD_TARGET = "Models/Fam/org--Model-4bit@" + "b" * 40
@@ -126,14 +126,15 @@ class RealCatalogShapeTests(unittest.TestCase):
     def test_the_real_catalog_lists_every_target_and_draft_file(self):
         rows = {row["what"]: row for row in catalog.pinned_assets()}
         for role in ("target", "draft"):
-            asset = catalog.model("qwen4")["assets"][role]
-            row = rows[f"qwen4 {role}"]
-            self.assertEqual({m.name for m in row["members"]}, {f["name"] for f in asset["files"]} | {catalog.COMPLETE})
+            asset = catalog.model("inkling2-mini")["assets"][role]
+            row = rows[f"inkling2-mini {role}"]
+            self.assertEqual({m.relative_to(Path(asset["path"])).as_posix() for m in row["members"]}, {f["name"] for f in asset["files"]} | {catalog.COMPLETE})
             self.assertEqual(row["lock"].name, f".{Path(asset['path']).name}.acquire.lock")
-        target = {m.name for m in rows["qwen4 target"]["members"]}
-        self.assertTrue({"config.json", "preprocessor_config.json", "tokenizer.json", "model.safetensors.index.json"} <= target)
-        self.assertEqual(sum(1 for name in target if name.endswith(".safetensors")), 7)
-        self.assertIn("model.safetensors", {m.name for m in rows["qwen4 draft"]["members"]})
+        target = {m.name for m in rows["inkling2-mini target"]["members"]}
+        self.assertTrue({"config.json", "processor_config.json", "tokenizer.json", "tokenizer.model", "chat_template.jinja",
+                         "model.safetensors.index.json"} <= target)
+        self.assertEqual(sum(1 for name in target if name.endswith(".safetensors")), 1)
+        self.assertIn("model.safetensors", {m.name for m in rows["inkling2-mini draft"]["members"]})
         runtimes = [row for row in rows.values() if row["kind"] == "runtime"]
         self.assertEqual([row["path"] for row in runtimes], [Path(p["directory"]) for p in catalog.load()["runtimes"]["runtimes"].values()])
         json.dumps([str(row["path"]) for row in rows.values()])

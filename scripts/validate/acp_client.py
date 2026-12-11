@@ -5,7 +5,7 @@ must use its own tools. Permission requests are counted (Full Auto expects
 none) and answered with the product's own resolver so a test never hangs.
 
     from acp_client import run_session
-    result = run_session(out_dir, ["bin/dsq4-acp", "--profile", "qwen4-high"], workspace, [{"text": "..."}])
+    result = run_session(out_dir, ["bin/dsink-acp", "--profile", "inkling2-mini-high"], workspace, [{"text": "..."}])
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def _descendants(pid: int) -> list[str]:
 
 def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None, load_session=None,
                 permission_reply=None, on_turn_end=None):
-    from dsq4.approval_policy import resolve_request
+    from dsink.approval_policy import resolve_request
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -54,10 +54,10 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
         "LANG": "en_US.UTF-8",
         "PYTHONDONTWRITEBYTECODE": "1",
-        "DSQ4_WIRE_RECEIPT": str(wire),
-        "DSQ4_TASK_ID": task_id or f"test-{out.name}-{int(time.time())}",
+        "DSINK_WIRE_RECEIPT": str(wire),
+        "DSINK_TASK_ID": task_id or f"test-{out.name}-{int(time.time())}",
     }
-    for key in ("DSQ4_DATA", "DSQ4_TELEMETRY", "DSQ4_TELEMETRY_PORT"):
+    for key in ("DSINK_DATA", "DSINK_TELEMETRY", "DSINK_TELEMETRY_PORT"):
         if os.environ.get(key):
             env[key] = os.environ[key]
     env.update(extra_env or {})
@@ -129,7 +129,7 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
     try:
         capabilities = {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}
         init = request("initialize", {"protocolVersion": 1, "clientCapabilities": capabilities,
-                                      "clientInfo": {"name": "dsq4 test client", "version": "1"}}, 180)
+                                      "clientInfo": {"name": "dsink test client", "version": "1"}}, 180)
         result["initialize_ok"] = "__error" not in init
         result["agent_capabilities"] = init.get("agentCapabilities") if isinstance(init, dict) else None
         if load_session:
@@ -151,7 +151,7 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
         result["config_options"] = {o.get("id"): o.get("currentValue") for o in session.get("configOptions", []) or []}
         ps = subprocess.run(["/bin/ps", "eww", "-p", str(process.pid), "-o", "command="], capture_output=True, text=True).stdout
         environment = {}
-        for key in ("DSQ4_APPROVAL_MODE", "DSQ4_PERMISSION_POLICY", "DSQ4_PROFILE_ID", "DSQ4_MODEL"):
+        for key in ("DSINK_APPROVAL_MODE", "DSINK_PERMISSION_POLICY", "DSINK_PROFILE_ID", "DSINK_MODEL"):
             environment[key] = ps.split(key + "=", 1)[1].split(" ", 1)[0] if key + "=" in ps else None
         environment["thinking_flag"] = ps.split("--thinking ", 1)[1].split(" ", 1)[0] if "--thinking " in ps else None
         environment["approval_flag"] = "yolo" if "--approval-mode yolo" in ps else "always-ask" if "--approval-mode always-ask" in ps else None

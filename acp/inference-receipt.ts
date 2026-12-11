@@ -1,5 +1,5 @@
 // M13: one finished request's numbers as Splash reported them to this client (the stream's `timings`, `usage` and
-// `metrics`), sent once to the telemetry hub as an `inference_request` event (src/dsq4/telemetry/inference.py).
+// `metrics`), sent once to the telemetry hub as an `inference_request` event (src/dsink/telemetry/inference.py).
 // Numbers and fixed enums only: never prompt, reply or reasoning text, tool arguments, file names or image data.
 // Observation only: nothing here can change, delay or fail a request.
 const num=(x:any)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:undefined;

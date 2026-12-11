@@ -1,6 +1,6 @@
 // Model-free M7 fixture for the repetition guard (run by tests/test_output_guard.py with Bun).
 // Deterministic synthetic streams, no model and no network: each stream is fed to the guard directly, and the same
-// stream is served as Server-Sent Events by a fake Splash to Q4's real agent transport (acp/transport.ts) through
+// stream is served as Server-Sent Events by a fake Splash to Inkling's real agent transport (acp/transport.ts) through
 // Oh My Pi's real OpenAI-compatible parser. Prints one JSON object of scalar results.
 import {RepetitionGuard,GUARD_DEFAULTS} from '../../acp/repetition-guard.ts';
 import {guardedStream,API} from '../../acp/transport.ts';
@@ -47,7 +47,7 @@ function direct(channel:'reasoning'|'content',text:string){const g=new Repetitio
 
 // The same streams through the agent transport.
 const sse=(o:any)=>`data: ${JSON.stringify(o)}\n\n`;
-const chunk=(delta:any,finish:any=null)=>sse({id:'chatcmpl-fixture',object:'chat.completion.chunk',created:0,model:'qwen4-35b-a3b',choices:[{index:0,delta,finish_reason:finish}]});
+const chunk=(delta:any,finish:any=null)=>sse({id:'chatcmpl-fixture',object:'chat.completion.chunk',created:0,model:'inkling-2-mini',choices:[{index:0,delta,finish_reason:finish}]});
 function events(parts:{reasoning?:string,content?:string,tool?:{name:string,args:string}}){
  const out:string[]=[chunk({role:'assistant'})];
  for(const c of chunks(parts.reasoning??''))out.push(chunk({reasoning_content:c}));
@@ -63,7 +63,7 @@ async function transport(parts:any){
  const fetch=async(_url:any,init:any)=>{request=JSON.parse(init.body);
   const body=new ReadableStream({pull(c){if(sent>=stream.length){c.close();return;}c.enqueue(enc.encode(stream[sent++]));},cancel(){cancelled=true;}});
   return new Response(body,{status:200,headers:{'content-type':'text/event-stream'}});};
- const model={id:'qwen4-35b-a3b',name:'Qwen4 fixture',provider:'dsq4-local',api:API,baseUrl:'http://127.0.0.1:9/v1',reasoning:true,thinking:{mode:'effort',efforts:['low'],defaultLevel:'low'},
+ const model={id:'inkling-2-mini',name:'Qwen4 fixture',provider:'dsink-local',api:API,baseUrl:'http://127.0.0.1:9/v1',reasoning:true,thinking:{mode:'effort',efforts:['low'],defaultLevel:'low'},
   input:['text'],contextWindow:131072,maxTokens:32768,cost:{input:0,output:0,cacheRead:0,cacheWrite:0},
   compat:{supportsReasoningEffort:true,reasoningContentField:'reasoning_content',replayReasoningContent:true,supportsDeveloperRole:false,thinkingFormat:'qwen-chat-template',qwenTemplateReasoningEffort:true,
    extraBody:{reasoning_effort:'low',chat_template_kwargs:{enable_thinking:true,reasoning_effort:'low'},thinking_token_budget:24576}}};

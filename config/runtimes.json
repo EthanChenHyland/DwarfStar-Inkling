@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "name": "DwarfStar Q4 runtime",
+  "name": "DwarfStar Inkling runtime",
   "source": {
     "url": "https://github.com/paperniuk/splash",
     "tag": "1.7.7-m1",
@@ -10,15 +10,14 @@
     "release_page": "https://github.com/paperniuk/splash/releases/tag/1.7.7-m1",
     "published_utc": "2026-12-06T06:55:00Z"
   },
-  "policy": "Pinned candidate only. Built (or unpacked) into <assets>/Runtimes/<id> from Q4's own source under <assets>/Sources/splash-m1 at M1/M2. Never the global installer (install-m1.sh), never a global splash-m1, never production DwarfStar's Splash sources or runtimes.",
+  "policy": "Pinned packaged release only, unpacked into <assets>/Runtimes/<id> by `dsink runtime acquire` and verified against the published engine and metallib hashes. Inkling's own copy: never DwarfStar Q4's or production DwarfStar's runtime, sources or installer, never a global splash-m1, never a symlink.",
   "runtimes": {
     "splash-m1-1.7.7-m1": {
       "kind": "splash",
       "release": "1.7.7-m1",
-      "install_state": "installed",
-      "description": "Stock Splash-m1 1.7.7-m1, which serves Qwen4-35B-A3B (family kQwen4_35BLayout of the qwen4exp GGUF architecture). directory is relative to the assets root, source_directory too, home to the data root.",
+      "install_state": "not_installed",
+      "description": "Stock Splash-m1 1.7.7-m1, which serves Inkling 2 Mini natively (layout Inkling2LoopLayout, family Inkling-2-Mini, fixed 3 passes). directory is relative to the assets root, home to the data root (per instance key).",
       "directory": "Runtimes/splash-m1-1.7.7-m1",
-      "source_directory": "Sources/splash-m1/splash-1.7.7-m1",
       "home": "runtime/splash-home",
       "release_artifacts": {
         "splash-1.7.7-m1-arm64-macos26.tar.gz": {
@@ -41,7 +40,7 @@
         "install/gguf.py": "23c3f5756ea37717a5eeab31f307bc543f95e41453830815142c321bee11a406"
       },
       "advanced_telemetry": {
-        "inference": "status",
+        "inference": "none",
         "dflash": "none",
         "routing": "unavailable",
         "experts": "unavailable",
@@ -53,18 +52,12 @@
         "engine/splash": "2828572a72224143b3b9e64023895649a23b54fdcb1b0d5877547baea7d8358f",
         "engine/splash.metallib": "ace0a76440e8c6ba891387c24e22f199dcd10a9fa7a55e94703dc50c3d5e4224"
       },
-      "source_state": {
-        "state": "cloned",
-        "path": "Sources/splash-m1/splash-1.7.7-m1",
-        "commit": "cfffd2a35c9794ef33eab85664c33eb8f177c944",
-        "push": "disabled",
-        "local_engine_build": "builds with Xcode 26.6 (M1 model checks only); not bit-identical to the packaged engine, so the packaged runtime is the intended one"
-      },
-      "requires_draft": "yes: Splash 1.7.7-m1 has no draftless mode (engine requires target/ and draft/); the Qwen4 family's draft is RadixArk/Qwen4-35B-A3B-Dflash2",
+      "requires_draft": "yes: Splash 1.7.7-m1 has no draftless mode (engine requires target/ and draft/); the Inkling-2-Mini family's draft is incoai/Inkling-2-Mini-DFlash2",
       "release_tarball": "splash-1.7.7-m1-arm64-macos26.tar.gz",
       "tarball_directory": "Sources/splash-m1/releases",
       "published_hashes_source": "release notes of paperniuk/splash 1.7.7-m1 (M1 evidence)",
-      "installed_by": "dsq4 runtime acquire (packaged tarball; published engine and metallib hashes matched)"
+      "installed_by": "dsink runtime acquire (packaged tarball; published engine and metallib hashes must match)",
+      "inkling_support_evidence": "runtime/model/Inkling2Loop*.cpp in the 1.7.7-m1 source; install/families.py Inkling-2-Mini family; docs/models.md 'Inkling 2's checkpoints' (loads the release checkpoint, served up to 1,010,000 tokens) \u2014 read from DwarfStar Q4's read-only copy in M0"
     }
   }
 }

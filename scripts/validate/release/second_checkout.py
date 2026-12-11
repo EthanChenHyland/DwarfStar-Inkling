@@ -1,10 +1,10 @@
-"""Release gate (M15): an existing DwarfStar Q4 installation plus a fresh checkout.
+"""Release gate (M15): an existing DwarfStar Inkling installation plus a fresh checkout.
 
     python3 -B scripts/validate/release/second_checkout.py REF WORK EVIDENCE
 
 Clones this repository at REF (a tag or commit) into WORK/checkout, points that checkout's app at WORK/app (its own
 git-ignored config/local.json, so the installed ~/Applications app is never replaced), and runs ordinary
-`bin/dsq4 setup` twice against this Mac's real Q4 roots: the shared models, runtime, agent copy and data. It
+`bin/dsink setup` twice against this Mac's real Inkling roots: the shared models, runtime, agent copy and data. It
 requires: setup succeeds; the checkout's links exist and point at the shared installation; the second run changes
 nothing; doctor has no blocking or pending row; the release manifest verifies; no model, draft, runtime or agent file
 was modified (mtimes), and Zed's settings and the installed app are byte-identical. With REF v0.1.0 it records the old
@@ -20,7 +20,7 @@ from pathlib import Path
 
 CODE = Path(__file__).resolve().parents[3]
 HOME = Path.home()
-ASSETS = HOME / "AI/DwarfStar-Q4"
+ASSETS = HOME / "AI/DwarfStar-Inkling"
 LINKS = ("acp/vendor/omp", "agent-tools/state", "agent-tools/cache")
 
 
@@ -41,21 +41,21 @@ def main(ref: str, work: Path, evidence: Path) -> int:
     checkout = work / "checkout"
     subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(CODE), str(checkout)], check=True)
     subprocess.run(["git", "-C", str(checkout), "checkout", "-q", ref], check=True)
-    (checkout / "config/local.json").write_text(json.dumps({"workstation_app": str(work / "app/DwarfStar Q4.app")}) + "\n")
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("DSQ4_", "DWARFSTAR_"))}  # this Mac's real roots
-    app = HOME / "Applications/DwarfStar Q4.app/Contents/MacOS/DwarfStarQ4"
+    (checkout / "config/local.json").write_text(json.dumps({"workstation_app": str(work / "app/DwarfStar Inkling.app")}) + "\n")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("DSINK_", "DWARFSTAR_"))}  # this Mac's real roots
+    app = HOME / "Applications/DwarfStar Inkling.app/Contents/MacOS/DwarfStarInkling"
     zed = HOME / ".config/zed/settings.json"
     before = {"mtimes": shared_mtimes(), "zed": sha(zed) if zed.is_file() else None, "app": sha(app) if app.is_file() else None,
               "canonical_links": {name: os.readlink(CODE / name) for name in LINKS if (CODE / name).is_symlink()}}
 
     def run(name, *args):
-        result = subprocess.run([str(checkout / "bin/dsq4"), *args], cwd=checkout, env=env, capture_output=True, text=True)
+        result = subprocess.run([str(checkout / "bin/dsink"), *args], cwd=checkout, env=env, capture_output=True, text=True)
         (evidence / f"{name}.txt").write_text(result.stdout + result.stderr)
         return result
 
     first, second = run("setup-1", "setup"), run("setup-2", "setup")
     doctor = run("doctor", "doctor")
-    manifest = run("manifest-verify", "release-manifest", "--verify") if (checkout / "src/dsq4/release_manifest.py").is_file() else None
+    manifest = run("manifest-verify", "release-manifest", "--verify") if (checkout / "src/dsink/release_manifest.py").is_file() else None
     links = {name: (os.readlink(checkout / name) if (checkout / name).is_symlink() else None) for name in LINKS}
     summary_line = next((l for l in doctor.stdout.splitlines() if " ready · " in l), "")
     after = {"mtimes": shared_mtimes(), "zed": sha(zed) if zed.is_file() else None, "app": sha(app) if app.is_file() else None,

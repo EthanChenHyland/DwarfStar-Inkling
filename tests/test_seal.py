@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dsq4 import seal
+from dsink import seal
 
-FILES = {"src/dsq4/service.py": "a1", "config/profiles.json": "b1", "docs/WORKSTATION.md": "c1", "tests/test_x.py": "d1",
+FILES = {"src/dsink/service.py": "a1", "config/profiles.json": "b1", "docs/WORKSTATION.md": "c1", "tests/test_x.py": "d1",
          "README.md": "e1", "app/workstation/web/app.js": "f1"}
 
 
@@ -19,12 +19,12 @@ def built(files: dict, tree: str = "tree-1", commit: str = "commit-1") -> tuple[
         "repository": {"tree": tree, "product_sha256": seal.text_sha(product), "baseline_sha256": seal.text_sha(files), "dirty": False,
                        "metadata": {"commit": commit, "branch": "main", "tag": None}},
         "schemas": {"seal": seal.SCHEMA, "data.chat": 2},
-        "catalog": {"default_profile": "qwen4-low"}, "launchers": {"l": 1}, "telemetry": {"t": 1},
-        "workstation": {"executable_sha256": "app", "bundle_id": "local.dwarfstar-q4.workstation", "version": "0.1.0", "revision": "abc"},
+        "catalog": {"default_profile": "inkling2-mini-high"}, "launchers": {"l": 1}, "telemetry": {"t": 1},
+        "workstation": {"executable_sha256": "app", "bundle_id": "local.dwarfstar-inkling.workstation", "version": "0.1.0", "revision": "abc"},
         "editor": {"installed_matches": True},
-        "agent_runtime": {"pin": "matches", "cli_state": "patched"}, "identity": {"ports": [8130, 8138, 8139]},
+        "agent_runtime": {"pin": "matches", "cli_state": "patched"}, "identity": {"ports": [8230, 8238, 8239]},
         "release": {"manifest_sha256": "m1"},
-        "models": {"qwen4": {k: k for k in ("assets", "runtime_binary_sha256", "shader_set_sha256", "adapter_sha256", "context", "cache",
+        "models": {"inkling2-mini": {k: k for k in ("assets", "runtime_binary_sha256", "shader_set_sha256", "adapter_sha256", "context", "cache",
                                            "generated_config_sha256", "source", "overrides")} | {"generated_config_drift": []}},
     }
     return current, {"tracked_files": files}
@@ -34,7 +34,7 @@ class SealTests(unittest.TestCase):
     def test_a_schema_3_seal_fails_when_the_installation_differs_from_the_release_manifest(self):
         recorded, _ = built(FILES)
         self.write(recorded, FILES)
-        with mock.patch("dsq4.release_manifest.verify", return_value={"ok": False, "problems": ["splash: missing or different: install/gguf.py"]}):
+        with mock.patch("dsink.release_manifest.verify", return_value={"ok": False, "problems": ["splash: missing or different: install/gguf.py"]}):
             result = self.verify(FILES)
         self.assertFalse(result["ok"])
         self.assertIn("release manifest: splash: missing or different: install/gguf.py", result["problems"])
@@ -50,7 +50,7 @@ class SealTests(unittest.TestCase):
         assets = mock.patch.object(seal.instance, "verify_assets", return_value={"verified": True, "errors": []})
         assets.start()
         self.addCleanup(assets.stop)
-        manifest = mock.patch("dsq4.release_manifest.verify", return_value={"ok": True, "problems": []})
+        manifest = mock.patch("dsink.release_manifest.verify", return_value={"ok": True, "problems": []})
         manifest.start()
         self.addCleanup(manifest.stop)
 
@@ -63,7 +63,7 @@ class SealTests(unittest.TestCase):
             return seal.verify()
 
     def test_classification(self):
-        self.assertTrue(seal.is_product("src/dsq4/service.py"))
+        self.assertTrue(seal.is_product("src/dsink/service.py"))
         self.assertTrue(seal.is_product("backends/splash-m1/patches/telemetry/0004-telemetry-server.patch"))
         for name in ("docs/WORKSTATION.md", "tests/test_seal.py", "README.md", ".github/workflows/ci.yml", 
                      "ADVANCED-TELEMETRY-REPORT.md"):
@@ -90,11 +90,11 @@ class SealTests(unittest.TestCase):
     def test_product_differences_fail_and_are_named(self):
         recorded, _ = built(FILES)
         self.write(recorded, FILES)
-        later = {k: v for k, v in FILES.items() if k != "config/profiles.json"} | {"src/dsq4/service.py": "a2", "src/dsq4/new.py": "n"}
+        later = {k: v for k, v in FILES.items() if k != "config/profiles.json"} | {"src/dsink/service.py": "a2", "src/dsink/new.py": "n"}
         result = self.verify(later)
         self.assertFalse(result["ok"])
         problem = next(p for p in result["problems"] if "product files" in p)
-        for expected in ("changed: src/dsq4/service.py", "added: src/dsq4/new.py", "removed: config/profiles.json"):
+        for expected in ("changed: src/dsink/service.py", "added: src/dsink/new.py", "removed: config/profiles.json"):
             self.assertIn(expected, problem)
 
     def test_same_tree_on_another_commit_verifies(self):
@@ -114,7 +114,7 @@ class SealTests(unittest.TestCase):
         result = self.verify({**FILES, "docs/REPORT.md": "r"})
         self.assertTrue(result["ok"], result)  # the failure the old seal raised for a later report is now a note
         self.assertEqual(result["seal_schema"], 1)
-        self.assertFalse(self.verify({**FILES, "src/dsq4/service.py": "zz"})["ok"])
+        self.assertFalse(self.verify({**FILES, "src/dsink/service.py": "zz"})["ok"])
 
     def test_a_newer_seal_is_refused(self):
         recorded, _ = built(FILES)
@@ -122,7 +122,7 @@ class SealTests(unittest.TestCase):
         self.write(recorded, FILES)
         result = self.verify(FILES)
         self.assertFalse(result["ok"])
-        self.assertIn("newer DwarfStar Q4", result["problems"][0])
+        self.assertIn("newer DwarfStar Inkling", result["problems"][0])
 
     def test_writing_a_seal_prints_its_summary(self):
         import contextlib

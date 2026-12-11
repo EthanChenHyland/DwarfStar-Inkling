@@ -5,13 +5,13 @@
  *   router aggregates and optional sampled selections (ds3), PLE row-store aggregates (ds3);
  * - the service: the catalog, Splash's /status (via /api/state), the agent's request receipt, host samples, and the
  *   agent's tool events on the event stream;
- * - M13: the Qwen4 runtime cards above the canvas (inference.js), from dsq4.inference/1 snapshots and receipts.
+ * - M13: the runtime cards above the canvas (inference.js), from dsink.inference/1 snapshots and receipts.
  * What each runtime reports comes from its catalog capabilities (dflash, routing, routing_levels, ple); ds2 reports
  * decode cycles only, and its router and PLE regions say "not reported". A replayed session file carries the agent's
  * tool actions and runtime events only. No token text, reasoning or tool arguments are ever shown. */
 "use strict";
 (function () {
-  const D = window.DwarfStarQ4, S = D.S;
+  const D = window.DwarfStarInkling, S = D.S;
   // A drawing bound, not a model fact: layers and experts come from the runtime's reports or the catalog.
   const MAX_EXPERTS = 1024;
   const arch = () => (S.catalog?.details?.[D.runningModel() || S.model] || {}).architecture || {};
@@ -40,7 +40,7 @@
   const COLORS = { text: "#dbe3ee", muted: "#8593a6", faint: "#42505f", line: "#232c3a", panel: "#10151d", accent: "#5cc8ff", good: "#4fd695", warn: "#ffc857", bad: "#ff6b6b", ple: "#ffb454", draft: "#7fd6a3" };
   const TOOL_NODES = [["workspace", "Workspace", "files"], ["shell", "Shell", "commands"], ["browser", "Browser", "pages"], ["gui", "Computer use", "KimiCU"], ["vision", "Vision", "images"]];
 
-  function tone() { const m = D.runningModel() || S.model; return { qwen4: "#5cc8ff" }[m] || COLORS.accent; }
+  function tone() { const m = D.runningModel() || S.model; return { "inkling2-mini": "#5cc8ff" }[m] || COLORS.accent; }
   function model() { const id = (V.replay && V.replay.model) || D.runningModel() || S.model; return D.modelOf(id); }
   /* What the model's runtime reports (catalog capabilities): dflash "cycle" | "none", routing "aggregate" | "sampled" |
    * "unavailable", routing_levels, ple "aggregate" | "none". Anything it does not report is labelled, never guessed. */
@@ -119,7 +119,7 @@
     };
     new ResizeObserver(resize).observe(V.canvas);
     S.listeners.push(onEvent);
-    // M13: Qwen4 runtime cards (inference.js), live events only.
+    // M13: runtime cards (inference.js), live events only.
     if (D.Inference) { D.Inference.mountInto(V.root.querySelector("#viz-inference")); S.listeners.push(D.Inference.onEvent); }
     V.mounted = true;
     V.root.querySelector("#viz-status").innerHTML = D.runningLine();
@@ -322,7 +322,7 @@
     const running = D.runningModel(), open = V.open;
     if (!open || open.model !== running || e.t - open.lastT > Math.max(GAP_MS, 4 * (e.cycle_ms || 0))) {
       const profile = D.S.state && D.S.state.active_profile;
-      const name = D.profileLabel(profile) || D.modelOf(running).display_name.replace("DwarfStar Q4 ", "");
+      const name = D.profileLabel(profile) || D.modelOf(running).display_name.replace("DwarfStar Inkling ", "");
       const wall = Date.now();
       V.open = { id: ++V.requestSeq, model: running, profile, wall, label: name + " · " + new Date(wall).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         t0: e.t, lastT: e.t, buf: new Float32Array(CYCLES_MAX * CYCLE_FIELDS.length), n: 0, output: 0, drafted: 0, accepted: 0, width: 0, truncated: 0, dropped: 0 };
@@ -377,11 +377,11 @@
     return { proposed, accepted, rejected: proposed - accepted, cycles: i + 1, acceptance_pct: proposed ? 100 * accepted / proposed : null };
   }
   function exportRequest(r) {
-    // Format 2 (DwarfStar Q4 1.1+): telemetry schema and capabilities named; cycles exact per verify cycle (DFlash2);
+    // Format 2 (DwarfStar Inkling 1.1+): telemetry schema and capabilities named; cycles exact per verify cycle (DFlash2);
     // router routes aggregate (optionally with sampled selections); PLE rows aggregate. Format 1 (1.1.0) had the same
-    // fields without telemetry_schema, cycles_semantics and ple. Nothing in DwarfStar Q4 reads these files back.
+    // fields without telemetry_schema, cycles_semantics and ple. Nothing in DwarfStar Inkling reads these files back.
     const document_ = {
-      kind: "DwarfStar Q4 request telemetry", format: 2, name: r.label, model: r.model, profile: r.profile || null,
+      kind: "DwarfStar Inkling request telemetry", format: 2, name: r.label, model: r.model, profile: r.profile || null,
       started: new Date(r.wall).toISOString(), telemetry_schema: V.telemetrySchema ?? null, capabilities: caps(),
       segmentation: `one uninterrupted decode run; a new request starts after ${GAP_MS} ms without a decode cycle (the runtime reports cycles, not request ids)`,
       cycles_semantics: "DFlash2 verify cycles, exact: output tokens, drafted and accepted per cycle",
@@ -406,7 +406,7 @@
     const blob = new Blob([JSON.stringify(document_, null, 1)], { type: "application/json" });
     const link = document.createElement("a"), at = new Date(r.wall), two = (v) => String(v).padStart(2, "0");
     const stamp = `${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;  // local, like the name
-    link.href = URL.createObjectURL(blob); link.download = `dsq4-request-${r.model}-${stamp}.json`;
+    link.href = URL.createObjectURL(blob); link.download = `dsink-request-${r.model}-${stamp}.json`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
@@ -504,7 +504,7 @@
     drawBottom(colL, top + mainH + 12, W - 28, bottomH, tick, now);
     renderFacts(m);
   }
-  /* The PLE n-gram table: a GGUF catalog names it as an asset; Q4's MLX checkpoint keeps it in the model directory,
+  /* The PLE n-gram table: a GGUF catalog names it as an asset; Inkling's MLX checkpoint keeps it in the model directory,
    * whose size Splash itself reports (M13: inference.js snapshot, streamed_table.table_bytes). Never guessed. */
   function pleTable(m) {
     const asset = ((S.catalog.details[m.id] || {}).assets || {}).ple, snap = D.Inference && D.Inference.state.snap;
@@ -533,7 +533,7 @@
     if (pleReported() && V.ple) hint(x + 10, pleY + 56, w - 20, pleH - 56, `This session: ${(ple.requested || 0).toLocaleString()} rows requested, ${(ple.hits || 0).toLocaleString()} served from the row cache, ${(ple.rows || 0).toLocaleString()} read from the SSD (${((ple.bytes || 0) / 2 ** 20).toFixed(2)} MiB). Read latency p50 ${ple.p50 != null ? ple.p50 + " ms" : "–"}, p95 ${ple.p95 != null ? ple.p95 + " ms" : "–"}. Row cache ${(ple.cached_rows || 0).toLocaleString()} of ${(ple.capacity_rows || 0).toLocaleString()} rows.`);
     let fy = pleY + pleH + 14;
     label("MODEL FILES · resident", x + 12, fy, COLORS.faint, "600 9.5px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", w - 24); fy += 16;
-    // The catalog's own assets: a GGUF split (main, vision projector) or Q4's MLX directory (target with its vision
+    // The catalog's own assets: a GGUF split (main, vision projector) or Inkling's MLX directory (target with its vision
     // tower) and the draft.
     const NAMES = { target: "Model (MLX, vision tower inside)", main: "Model, part 1", draft: "Draft model", vision: "Vision projector" };
     Object.keys(assets).filter((k) => k !== "ple" && assets[k] && typeof assets[k].bytes === "number").map((k) => [k, NAMES[k] || k]).forEach(([k, name]) => {
@@ -562,7 +562,7 @@
     g.fillStyle = "#0c1017"; g.strokeStyle = COLORS.line; g.beginPath(); g.roundRect(bx, by, bw, bh, 5); g.fill(); g.stroke();
     const receipt = (S.state?.models?.[D.runningModel()] || {}).last_request || {};
     const used = (receipt.input_tokens || 0) + (receipt.output_tokens || 0), kvFilled = Math.min(mem.kv_gib, used * m.cache.kv_bytes_per_token / 2 ** 30);
-    // A catalog that splits out the routed experts draws them apart; Q4's (no routed_experts_gib) draws the model whole.
+    // A catalog that splits out the routed experts draws them apart; Inkling's (no routed_experts_gib) draws the model whole.
     const known = (v) => typeof v === "number" && Number.isFinite(v), expertsGib = mem.routed_experts_gib;
     const model = known(expertsGib) ? [["Routed experts", expertsGib, tone()], ["Trunk + draft", Math.max(0, mem.resident_model_gib - expertsGib), "#3f6fa0"]]
       : [["Model", mem.resident_model_gib, "#3f6fa0"], ["Draft", mem.draft_gib, "#7fd6a3"]];
@@ -604,7 +604,7 @@
     const g = V.g, ds3 = hasRouting() ? V.router : null, layers = ds3 ? ds3.layers : (arch().layers || 0);
     const experts = ds3 ? ds3.experts : (arch().experts_per_layer || 0), topK = ds3 ? ds3.topK : (arch().experts_active || 0);
     const recentLive = ds3 && ds3.recentAt && now - ds3.recentAt < 4 * RECENT_MS && !V.viewing;
-    box(x, y, w, h, "Processor (GPU)", m.display_name.replace("DwarfStar Q4 ", "") + " · " + layers + " layers · " + experts + " experts per layer, " + topK + " active per token", recentLive && now - ds3.recentAt < 600 ? tone() : COLORS.line);
+    box(x, y, w, h, "Processor (GPU)", m.display_name.replace("DwarfStar Inkling ", "") + " · " + layers + " layers · " + experts + " experts per layer, " + topK + " active per token", recentLive && now - ds3.recentAt < 600 ? tone() : COLORS.line);
     if (hasRouting()) routingBadge(x + w - 10, y + 6);
     const px = x + 12, py = y + 30, pw = w - 24, ph = h - 42;
     const draftW = Math.min(150, pw * 0.2);
@@ -842,10 +842,10 @@
     }
     V.root.querySelector("#viz-facts").innerHTML = `
       <p><b>Storage.</b> The n-gram (PLE) table (${pleTable(m).gib}) stays on the SSD and is read a few rows per token through a host row cache; the cards above show the row store's own counters (lookups, cache hits, SSD reads). The rest of the model is loaded into unified memory at start.</p>
-      <p><b>Processor.</b> The model's published configuration has ${arch().layers ?? "?"} layers; in each, a router picks ${arch().experts_active ?? "?"} of ${arch().experts_per_layer ?? "?"} routed experts, plus a shared expert. DwarfStar Q4's runtime does not report those selections, so the processor says so instead of drawing estimates.</p>
+      <p><b>Processor.</b> The model's published configuration has ${arch().layers ?? "?"} layers; in each, a router picks ${arch().experts_active ?? "?"} of ${arch().experts_per_layer ?? "?"} routed experts, plus a shared expert. DwarfStar Inkling's runtime does not report those selections, so the processor says so instead of drawing estimates.</p>
       <p><b>Draft.</b> A DFlash2 draft model proposes up to 8 tokens a cycle and the target verifies them; only verified tokens are output. The cards above show proposals, acceptances, verify cycles and tokens per cycle per request and since start; this runtime does not report each cycle, so no per-cycle bars are drawn.</p>
       <p><b>Context.</b> The KV cache (K ${D.esc(m.cache.k_cache_dtype)}, V ${D.esc(m.cache.v_cache_dtype)}) is reserved for the configured ${m.context_label} context at load and fills as the conversation grows.</p>
-      <p><b>Runtime.</b> Stock Splash-m1 1.7.7-m1 reports requests, rates, latency, prefix-cache use, draft totals, the n-gram row store and its memory, shown in the cards above. Router selections, expert activity and per-cycle draft detail are not reported by DwarfStar Q4's runtime; those regions say so instead of drawing estimates. Routing counts would be operational telemetry only, never evidence of what an expert "knows".</p>
+      <p><b>Runtime.</b> Stock Splash-m1 1.7.7-m1 reports requests, rates, latency, prefix-cache use, draft totals, the n-gram row store and its memory, shown in the cards above. Router selections, expert activity and per-cycle draft detail are not reported by DwarfStar Inkling's runtime; those regions say so instead of drawing estimates. Routing counts would be operational telemetry only, never evidence of what an expert "knows".</p>
       <p><b>Privacy.</b> The view shows counts, ids and timings. It never shows token text, reasoning or tool arguments.</p>`;
     renderActions(); renderHistory();
   }

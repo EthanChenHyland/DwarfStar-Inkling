@@ -8,16 +8,16 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 // The extension reads its profile from the instance root at load: give it a minimal one.
-const instance=mkdtempSync(join(tmpdir(),'dsq4-m12-instance-'));
+const instance=mkdtempSync(join(tmpdir(),'dsink-m12-instance-'));
 mkdirSync(join(instance,'acp'));
 writeFileSync(join(instance,'acp/profiles.json'),JSON.stringify({default:'fixture',profiles:{fixture:{features:{}}}}));
-process.env.DSQ4_INSTANCE=instance;process.env.DSQ4_PROFILE_ID='fixture';
+process.env.DSINK_INSTANCE=instance;process.env.DSINK_PROFILE_ID='fixture';
 const handlers:Record<string,Function[]>={};
 const pi={on:(name:string,fn:Function)=>{(handlers[name]??=[]).push(fn);},registerTool:()=>{}};
 const extension=(await import('../../agent-tools/extension.ts')).default;
 extension(pi);
 
-const space=mkdtempSync(join(tmpdir(),'dsq4-m12-newline-'));
+const space=mkdtempSync(join(tmpdir(),'dsink-m12-newline-'));
 async function call(toolName:string,input:any){
  let revised:any;
  for(const fn of handlers.tool_call??[]){const r=await fn({type:'tool_call',toolName,toolCallId:'t',input},{cwd:space});if(r?.block)return {blocked:true};if(r?.input)revised=r.input;}

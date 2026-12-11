@@ -1,4 +1,4 @@
-# DwarfStar Q4 checks. No model weights, no runtime, no inference: everything here runs against the repository,
+# DwarfStar Inkling checks. No model weights, no runtime, no inference: everything here runs against the repository,
 # temporary data roots and fixtures, so a clean clone on a hosted runner exercises the same code paths a release does.
 name: ci
 
@@ -26,27 +26,27 @@ jobs:
     runs-on: macos-latest  # Apple Silicon; a pinned image (macos-14) was retired out from under the workflow
     timeout-minutes: 15
     env:
-      DSQ4_ASSETS: ${{ github.workspace }}/.ci/assets
-      DSQ4_DATA: ${{ github.workspace }}/.ci/data
-      DSQ4_CACHE: ${{ github.workspace }}/.ci/cache
-      DSQ4_LOGS: ${{ github.workspace }}/.ci/logs
+      DSINK_ASSETS: ${{ github.workspace }}/.ci/assets
+      DSINK_DATA: ${{ github.workspace }}/.ci/data
+      DSINK_CACHE: ${{ github.workspace }}/.ci/cache
+      DSINK_LOGS: ${{ github.workspace }}/.ci/logs
       PYTHONPATH: ${{ github.workspace }}/src
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Use the runner's Python for bin/dsq4
-        run: echo "DSQ4_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+      - name: Use the runner's Python for bin/dsink
+        run: echo "DSINK_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
       - name: Unit tests
         run: python -B -m unittest discover -s tests -t .
       - name: Catalog is valid
-        run: bin/dsq4 models > /dev/null && echo "catalog valid"
+        run: bin/dsink models > /dev/null && echo "catalog valid"
       - name: Generated configuration matches the catalog
         run: |
-          bin/dsq4 generate > /dev/null
+          bin/dsink generate > /dev/null
           python -B -c "
-          from dsq4 import catalog, instance
+          from dsink import catalog, instance
           bad = {m: instance.check(m) for m in catalog.models() if instance.check(m)}
           assert not bad, bad
           print('generated configuration matches for', ', '.join(catalog.models()))

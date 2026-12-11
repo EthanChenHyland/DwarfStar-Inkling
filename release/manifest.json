@@ -4,17 +4,17 @@
   "lockfile_sha256": "c4c21169511eb39eac22345de8070dd00c6222b1bd859ede0c8e88ddc7401250",
   "package": "@oh-my-pi/pi-coding-agent",
   "package_json_sha256": "ad23be1bde4627cdca13d3777982716cb7f60882393e167375f61efd0ee4787d",
-  "patch": "dsq4-omp-permission-v1",
+  "patch": "dsink-omp-permission-v1",
   "patched_cli_sha256": "26d9892d510b7a1b80d40fd53d946672bd67a4c1238a25a8593cc79156ac3974",
   "stock_cli_sha256": "63fc92a4e33fd7febc4f5703868a618cb60c26a0cb625f6cabb530b32b8f6f96",
   "tree_sha256_without_cli": "62da40d6f0af182d470d866392369607609bb8a8ef5c3ec6c142dd49c9f7f042",
   "version": "18.4.5"
  },
  "app": {
-  "bundle": "DwarfStar Q4.app",
-  "bundle_id": "local.dwarfstar-q4.workstation",
-  "executable": "DwarfStarQ4",
-  "name": "DwarfStar Q4",
+  "bundle": "DwarfStar Inkling.app",
+  "bundle_id": "local.dwarfstar-inkling.workstation",
+  "executable": "DwarfStarInkling",
+  "name": "DwarfStar Inkling",
   "version": "0.2.1"
  },
  "catalog_sha256": {
@@ -26,21 +26,21 @@
   "config/runtimes.json": "3713a1b1a87ab8f61dac0fda1ba226fe472242b242f2e7fdf2e76aaf8832b0ca"
  },
  "identity": {
-  "agent_state_prefix": ".omp-dsq4-",
+  "agent_state_prefix": ".omp-dsink-",
   "backup": {
-   "kind": "DwarfStar Q4 backup",
-   "product": "dwarfstar-q4"
+   "kind": "DwarfStar Inkling backup",
+   "product": "dwarfstar-inkling"
   },
-  "env_prefix": "DSQ4_",
+  "env_prefix": "DSINK_",
   "ports": {
    "models": {
-    "qwen4": 8130,
+    "qwen4": 8230,
     "qwen4-abliterated": 8131
    },
-   "service": 8138,
-   "telemetry": 8139
+   "service": 8238,
+   "telemetry": 8239
   },
-  "zed_prefix": "Q4 · "
+  "zed_prefix": "Inkling · "
  },
  "models": {
   "qwen4": {
@@ -74,7 +74,7 @@
        "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
       }
      ],
-     "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
+     "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Inkling.",
      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
      "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
@@ -226,7 +226,7 @@
        "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
       }
      ],
-     "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
+     "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Inkling.",
      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
      "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
@@ -268,8 +268,8 @@
    }
   }
  },
- "product": "DwarfStar Q4",
- "product_id": "dwarfstar-q4",
+ "product": "DwarfStar Inkling",
+ "product_id": "dwarfstar-inkling",
  "profiles": {
   "available": {
    "qwen4-abliterated-high": {
@@ -351,7 +351,7 @@
   "data.folders": 1,
   "data.permission_runtime": 1,
   "data.workstation_state": 1,
-  "inference": "dsq4.inference/1",
+  "inference": "dsink.inference/1",
   "release_manifest": 1,
   "seal": 3,
   "telemetry_events": 1

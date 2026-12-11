@@ -4,14 +4,14 @@ import os
 import unittest
 from unittest import mock
 
-from dsq4 import catalog, service
+from dsink import catalog, service
 from tests.support import synthetic_catalog
 
 SYNTHETIC = synthetic_catalog.build()
 
 
 class FakeControllers:
-    """Stands in for `dsq4 runtime --model ID ACTION` and records the calls."""
+    """Stands in for `dsink runtime --model ID ACTION` and records the calls."""
 
     def __init__(self, running=None, healthy=True, available_gib=60.0, start_error=None, stop_error=None, start_error_but_up=False,
                  preflight_error=None, regenerated=(), start_errors=None, unhealthy_after_start=()):
@@ -67,7 +67,7 @@ class FakeControllers:
 
 
 class LifecycleTests(unittest.TestCase):
-    """Runs on a synthetic three-model catalog (tests/support/synthetic_catalog.py): Q4 ships one model, but the
+    """Runs on a synthetic three-model catalog (tests/support/synthetic_catalog.py): Inkling ships one model, but the
     inherited switching logic is model-agnostic and stays covered."""
 
     def setUp(self):
@@ -92,18 +92,18 @@ class LifecycleTests(unittest.TestCase):
 
     def test_start_from_idle(self):
         fake = FakeControllers()
-        result, store = self.switch(fake, "qwen4-high")
+        result, store = self.switch(fake, "inkling2-mini-high")
         self.assertTrue(result["ok"])
-        self.assertEqual(fake.running, {"qwen4"})
-        store.assert_called_once_with("qwen4-high")
-        self.selection.assert_called_once_with("qwen4-high")
+        self.assertEqual(fake.running, {"inkling2-mini"})
+        store.assert_called_once_with("inkling2-mini-high")
+        self.selection.assert_called_once_with("inkling2-mini-high")
 
     def test_switching_family_stops_the_other_model_first(self):
-        fake = FakeControllers(running=["qwen4"])
+        fake = FakeControllers(running=["inkling2-mini"])
         result, _ = self.switch(fake, "alpha-high")
         self.assertTrue(result["ok"])
         self.assertEqual(fake.running, {"alpha"})
-        self.assertLess(fake.calls.index(("qwen4", "stop")), fake.calls.index(("alpha", "start")))
+        self.assertLess(fake.calls.index(("inkling2-mini", "stop")), fake.calls.index(("alpha", "start")))
 
     def test_changing_effort_does_not_restart(self):
         fake = FakeControllers(running=["beta"])
@@ -114,11 +114,11 @@ class LifecycleTests(unittest.TestCase):
         store.assert_called_once_with("beta-xhigh")
 
     def test_refused_stop_leaves_everything_as_it_was(self):
-        fake = FakeControllers(running=["qwen4"], stop_error="A client is connected. Finish the turn before stopping.")
+        fake = FakeControllers(running=["inkling2-mini"], stop_error="A client is connected. Finish the turn before stopping.")
         result, store = self.switch(fake, "beta-low")
         self.assertFalse(result["ok"])
         self.assertIn("client is connected", result["error"])
-        self.assertEqual(fake.running, {"qwen4"})
+        self.assertEqual(fake.running, {"inkling2-mini"})
         self.assertNotIn(("beta", "start"), fake.calls)
         self.assertNotIn(mock.call("beta-low"), store.call_args_list)
 
@@ -171,81 +171,81 @@ class LifecycleTests(unittest.TestCase):
     # ------------------------------------------------------------------ 0.2.1: transactional switching
 
     def test_the_destination_is_preflighted_before_the_running_model_is_stopped(self):
-        fake = FakeControllers(running=["qwen4"])
+        fake = FakeControllers(running=["inkling2-mini"])
         result, _ = self.switch(fake, "alpha-low")
         self.assertTrue(result["ok"], result.get("error"))
-        self.assertLess(fake.calls.index(("alpha", "preflight")), fake.calls.index(("qwen4", "stop")))
+        self.assertLess(fake.calls.index(("alpha", "preflight")), fake.calls.index(("inkling2-mini", "stop")))
         model, arguments = fake.preflights[0]
         self.assertEqual(model, "alpha")
-        self.assertEqual(arguments[:2], ("--stopping", "qwen4"))          # its process and port are expected
+        self.assertEqual(arguments[:2], ("--stopping", "inkling2-mini"))          # its process and port are expected
         self.assertEqual(arguments[2], "--freeing-gib")                    # its planned memory counts as freed
         self.assertGreater(float(arguments[3]), 0)
 
     def test_every_preflight_failure_keeps_the_running_model_and_all_state(self):
         for error in ("Generated configuration differs from the catalog (runtime.json: missing). Nothing was started.",
                       "Model files are missing; nothing was started: target: /x",
-                      "Model files are not verified yet. Run `dsq4 assets --model alpha`.",
-                      "Splash engine, shaders or metadata adapter differ from the pinned build; reinstall Q4's pinned runtime.",
+                      "Model files are not verified yet. Run `dsink assets --model alpha`.",
+                      "Splash engine, shaders or metadata adapter differ from the pinned build; reinstall Inkling's pinned runtime.",
                       "Alpha requires approximately 99.0 GiB; 60.0 GiB would be available. Nothing was changed.",
                       "Local port 8031 (production DwarfStar) is occupied. No process was stopped."):
             with self.subTest(error=error[:40]):
                 self.saved.clear()
                 self.selection.reset_mock()
                 self.active.reset_mock()
-                fake = FakeControllers(running=["qwen4"], preflight_error=error)
+                fake = FakeControllers(running=["inkling2-mini"], preflight_error=error)
                 result, store = self.switch(fake, "alpha-low")
                 self.assertFalse(result["ok"])
                 self.assertTrue(result["error"].startswith(error))
                 self.assertIn("is still running", result["error"])
-                self.assertEqual(fake.running, {"qwen4"})                # the healthy model stays available
-                self.assertNotIn(("qwen4", "stop"), fake.calls)
+                self.assertEqual(fake.running, {"inkling2-mini"})                # the healthy model stays available
+                self.assertNotIn(("inkling2-mini", "stop"), fake.calls)
                 self.assertNotIn(("alpha", "start"), fake.calls)
                 store.assert_not_called()                                 # active profile untouched
                 self.selection.assert_not_called()                        # selection untouched
 
     def test_a_regenerated_configuration_is_reported_and_the_switch_completes(self):
-        fake = FakeControllers(running=["qwen4"], regenerated=["runtime.json"])
+        fake = FakeControllers(running=["inkling2-mini"], regenerated=["runtime.json"])
         result, _ = self.switch(fake, "alpha-low")
         self.assertTrue(result["ok"], result.get("error"))
         self.assertTrue(any("Regenerated" in s["text"] and "runtime.json" in s["text"] for s in result["steps"]))
         self.assertEqual(fake.running, {"alpha"})
 
     def test_a_start_failure_after_the_stop_restores_the_previous_model_once(self):
-        fake = FakeControllers(running=["qwen4"], start_errors={"alpha": "startup exited 1"})
-        with mock.patch.object(service, "active_profile", return_value="qwen4-high"):
+        fake = FakeControllers(running=["inkling2-mini"], start_errors={"alpha": "startup exited 1"})
+        with mock.patch.object(service, "active_profile", return_value="inkling2-mini-high"):
             result, _ = self.switch(fake, "alpha-low")
         self.assertFalse(result["ok"])
-        self.assertEqual(result["restored"], "qwen4-high")
+        self.assertEqual(result["restored"], "inkling2-mini-high")
         self.assertIn("startup exited 1", result["error"])
         self.assertIn("was restored", result["error"])
-        self.assertEqual(fake.running, {"qwen4"})
-        self.assertEqual(self.saved["active"], "qwen4-high")             # truthful: the restored profile
-        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start"), ("qwen4", "start")])
+        self.assertEqual(fake.running, {"inkling2-mini"})
+        self.assertEqual(self.saved["active"], "inkling2-mini-high")             # truthful: the restored profile
+        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start"), ("inkling2-mini", "start")])
         self.selection.assert_not_called()
 
     def test_a_failed_restore_is_not_retried_and_leaves_truthful_metadata(self):
-        fake = FakeControllers(running=["qwen4"], start_errors={"alpha": "startup exited 1", "qwen4": "port busy"})
+        fake = FakeControllers(running=["inkling2-mini"], start_errors={"alpha": "startup exited 1", "inkling2-mini": "port busy"})
         result, _ = self.switch(fake, "alpha-low")
         self.assertFalse(result["ok"])
         self.assertNotIn("restored", result)
         self.assertIn("no model is running", result["error"])
         self.assertEqual(fake.running, set())
         self.assertIsNone(self.saved["active"])
-        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start"), ("qwen4", "start")])  # one each, no loop
+        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start"), ("inkling2-mini", "start")])  # one each, no loop
 
     def test_without_an_active_profile_the_previous_models_low_profile_is_restored(self):
-        fake = FakeControllers(running=["qwen4"], start_errors={"alpha": "boom"})
+        fake = FakeControllers(running=["inkling2-mini"], start_errors={"alpha": "boom"})
         with mock.patch.object(service, "active_profile", return_value=None):
             result, _ = self.switch(fake, "alpha-low")
-        self.assertEqual(result["restored"], "qwen4-low")
+        self.assertEqual(result["restored"], "inkling2-mini-low")
 
     def test_an_unhealthy_destination_is_stopped_and_the_previous_model_restored(self):
-        fake = FakeControllers(running=["qwen4"], unhealthy_after_start=["alpha"])
-        with mock.patch.object(service, "active_profile", return_value="qwen4-low"), mock.patch.object(service.time, "sleep"):
+        fake = FakeControllers(running=["inkling2-mini"], unhealthy_after_start=["alpha"])
+        with mock.patch.object(service, "active_profile", return_value="inkling2-mini-low"), mock.patch.object(service.time, "sleep"):
             result, _ = self.switch(fake, "alpha-low")
         self.assertFalse(result["ok"])
-        self.assertEqual(result["restored"], "qwen4-low")
-        self.assertEqual(fake.running, {"qwen4"})
+        self.assertEqual(result["restored"], "inkling2-mini-low")
+        self.assertEqual(fake.running, {"inkling2-mini"})
         self.assertIn(("alpha", "stop"), fake.calls)
 
     def test_a_failed_start_from_idle_has_nothing_to_restore(self):
@@ -266,7 +266,7 @@ class LifecycleTests(unittest.TestCase):
         self.selection.assert_called_once_with("alpha-high")
 
     def test_selection_and_active_profile_change_only_after_readiness(self):
-        fake = FakeControllers(running=["qwen4"])
+        fake = FakeControllers(running=["inkling2-mini"])
         order = []
         self.selection.side_effect = lambda p: order.append(("selection", p, sorted(fake.running)))
         self.active.side_effect = lambda p: (self.saved.__setitem__("active", p), order.append(("active", p, sorted(fake.running))))
@@ -276,7 +276,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(all(entry[1] is None for entry in order[:-2]))   # before readiness only "nothing active"
 
     def test_the_command_line_and_the_service_api_share_one_switch(self):
-        """`dsq4 switch` and POST /api/switch both reach Lifecycle._switch; there is no second implementation."""
+        """`dsink switch` and POST /api/switch both reach Lifecycle._switch; there is no second implementation."""
         import inspect
 
         reached = []
@@ -314,7 +314,7 @@ class LifecycleTests(unittest.TestCase):
             self.assertTrue(accepted["accepted"])
             joined = lifecycle.submit("switch", "beta-low", wait=False)
             self.assertTrue(joined.get("joined"))
-            refused = lifecycle.submit("switch", "qwen4-high", wait=False)
+            refused = lifecycle.submit("switch", "inkling2-mini-high", wait=False)
             self.assertFalse(refused["ok"])
             self.assertTrue(refused["busy"])
             self.assertEqual(refused["target"], "beta-low")
@@ -342,11 +342,11 @@ class LifecycleTests(unittest.TestCase):
             calls.append(1)
             if len(calls) == 1:
                 svc.invalidate()  # the stop finishes while this poll is still collecting status
-                return {"running_models": ["qwen4"], "lifecycle": {"busy": False}}
+                return {"running_models": ["inkling2-mini"], "lifecycle": {"busy": False}}
             return {"running_models": [], "lifecycle": {"busy": False}}
 
         with mock.patch.object(service, "state_document", stale_then_fresh):
-            self.assertEqual(svc.state()["running_models"], ["qwen4"])  # that poll's own answer
+            self.assertEqual(svc.state()["running_models"], ["inkling2-mini"])  # that poll's own answer
             self.assertEqual(svc.state()["running_models"], [])         # but it was not cached
         self.assertEqual(len(calls), 2)
 
@@ -355,8 +355,8 @@ class LifecycleTests(unittest.TestCase):
         import tempfile
         from pathlib import Path
 
-        os.environ.setdefault("DSQ4_MODEL", "qwen4")
-        from dsq4 import runtime_control
+        os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
+        from dsink import runtime_control
 
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
@@ -385,7 +385,7 @@ class LifecycleTests(unittest.TestCase):
 
     def test_fresh_state_selects_the_default(self):
         with mock.patch.object(service, "STATE_FILE", service.STATE_FILE.with_name("does-not-exist.json")):
-            self.assertEqual(service.stored_selection(), "qwen4-low")  # the catalog default (M5)
+            self.assertEqual(service.stored_selection(), "inkling2-mini-high")  # the catalog default
 
 
 if __name__ == "__main__":

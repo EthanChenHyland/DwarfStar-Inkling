@@ -7,10 +7,10 @@
 It only reads production DwarfStar: its checkout (every file hashed, git state without optional locks), its installed
 app, data root and runtimes (hashed), its assets, caches and logs (size and mtime of every file; model weights are
 not re-hashed), the global Oh My Pi install it patched, its Splash source checkout and the Zed settings file. DIR and
-BASELINE live outside production (Q4's manifests or a scratch folder). It also lists any Q4- or Splash-named file
+BASELINE live outside production (Inkling's manifests or a scratch folder). It also lists any Inkling- or Splash-named file
 inside production roots, and whether a global Splash data directory exists.
 
-Zed's settings file is shared: since M3.5 it also holds Q4's own 'Q4 · ' entry. Besides the whole file, the snapshot
+Zed's settings file is shared: since M3.5 it also holds Inkling's own 'Inkling · ' entry. Besides the whole file, the snapshot
 records digests of production's 'DwarfStar ' entries and of every setting outside agent_servers (zed_entries). A
 whole-file difference counts as a production change only when one of those differs, or when the baseline lacks them.
 """
@@ -68,7 +68,7 @@ def sha(path: Path) -> str:
 
 def zed_entries(path: Path = HASHED["zed_settings"]) -> dict:
     """Digests of production's entries ('DwarfStar ' names) and of the settings outside agent_servers, plus the
-    names of every other agent entry (Q4's among them)."""
+    names of every other agent entry (Inkling's among them)."""
     document = json.loads(path.read_text())
     servers = document.get("agent_servers", {})
     production = {k: v for k, v in servers.items() if k.startswith("DwarfStar ")}
@@ -103,8 +103,8 @@ def snapshot(out: Path) -> dict:
         state["production_splash_source"] = {
             "head": subprocess.run(["git", "-C", str(splash), "rev-parse", "HEAD"], capture_output=True, text=True, env=env).stdout.strip(),
             "dirty_files": len(subprocess.run(["git", "-C", str(splash), "status", "--porcelain"], capture_output=True, text=True, env=env).stdout.splitlines())}
-    state["q4_named_in_production"] = sorted(str(p) for root in ROOTS if root.exists() for p in files(root)
-                                             if any(k in p.name.lower() for k in ("dsq4", "dwarfstar-q4", "dwarfstarq4")))
+    state["inkling_named_in_production"] = sorted(str(p) for root in ROOTS if root.exists() for p in files(root)
+                                             if any(k in p.name.lower() for k in ("dsink", "dwarfstar-inkling", "dwarfstarq4")))
     state["global_splash_dirs"] = [str(p) for p in GLOBAL_SPLASH if p.exists()]
     if HASHED["zed_settings"].is_file():
         state["zed_entries"] = zed_entries()
@@ -121,7 +121,7 @@ def compare(baseline: Path, out: Path) -> dict:
     production_zed_same = bool(zb and za) and all(zb[k] == za[k] for k in ("production_entries_sha256", "other_settings_sha256"))
     expected = {}
     if production_zed_same:
-        # only non-production agent entries (Q4's) changed: the shared file differs, production's part does not
+        # only non-production agent entries (Inkling's) changed: the shared file differs, production's part does not
         for key in ("zed_settings", "zed_entries"):
             if key in differences:
                 expected[key] = differences.pop(key)
@@ -132,8 +132,8 @@ def compare(baseline: Path, out: Path) -> dict:
             x, y = json.loads(a.read_text()), json.loads(b.read_text())
             detail[name] = sorted(k for k in set(x) | set(y) if x.get(k) != y.get(k))[:20]
     return {"identical": not differences, "differences": differences, "changed_paths": detail,
-            "expected_q4_zed_changes": expected, "zed_entries_after": za,
-            "production_head": after["git"]["head"], "q4_named_in_production": after["q4_named_in_production"],
+            "expected_inkling_zed_changes": expected, "zed_entries_after": za,
+            "production_head": after["git"]["head"], "inkling_named_in_production": after["inkling_named_in_production"],
             "global_splash_dirs": after["global_splash_dirs"]}
 
 
@@ -164,7 +164,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["compare"] and len(argv) == 3:
         result = compare(Path(argv[1]), Path(argv[2]))
         print(json.dumps(result, indent=1))
-        return 0 if result["identical"] and not result["q4_named_in_production"] else 1
+        return 0 if result["identical"] and not result["inkling_named_in_production"] else 1
     if argv[:1] == ["changed-since"] and len(argv) == 2:
         result = changed_since(Path(argv[1]))
         print(json.dumps(result, indent=1))

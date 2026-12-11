@@ -1,15 +1,15 @@
-/* Live, Advanced: Qwen4 runtime telemetry (M13).
+/* Live, Advanced: runtime telemetry (inherited from Q4 M13; deferred for Inkling).
  *
  * Drawn from two event kinds on the service's stream, numbers only:
- * - "inference": a dsq4.inference/1 snapshot of Splash's own /status, 5 Hz while this window is subscribed and a model
- *   runs (src/dsq4/telemetry/inference.py);
+ * - "inference": a dsink.inference/1 snapshot of Splash's own /status, 5 Hz while this window is subscribed and a model
+ *   runs (src/dsink/telemetry/inference.py);
  * - "inference_request": one finished agent request, as Splash reported it to the agent (acp/inference-receipt.ts).
  * Every value names its scope: now (the latest read), last request, or since start (this engine). A card whose data the
  * runtime does not report is not drawn; nothing is estimated or shown as a placeholder zero. Expert routing is
  * operational telemetry only and stock Splash does not report it, so no routing card exists here. */
 "use strict";
 (function () {
-  const D = window.DwarfStarQ4;
+  const D = window.DwarfStarInkling;
   // instance: the engine the cards describe; a receipt is shown only for the engine it arrived under.
   const Q = { snap: null, receipt: null, el: null, pending: false, rates: [], instance: null };
   const RATE_POINTS = 90;  // ~18 s of 5 Hz windows for the decode sparkline

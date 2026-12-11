@@ -1,7 +1,7 @@
 """M7 agent output controls, model-free: the per-request ceiling and reasoning budget reach the agent's generated
 provider without touching the model's context or API ceiling, the catalog refuses unsafe values, and the repetition
 guard (acp/repetition-guard.ts) passes normal and structured output, stops pathological repetition in reasoning or
-reply, and never cuts a tool call. The guard fixture runs with Bun against Q4's real transport; no model, no network."""
+reply, and never cuts a tool call. The guard fixture runs with Bun against Inkling's real transport; no model, no network."""
 import copy
 import json
 import os
@@ -12,9 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-os.environ.setdefault("DSQ4_MODEL", "qwen4")
-from dsq4 import catalog, instance  # noqa: E402
-from dsq4.paths import CODE  # noqa: E402
+os.environ.setdefault("DSINK_MODEL", "inkling2-mini")
+from dsink import catalog, instance  # noqa: E402
+from dsink.paths import CODE  # noqa: E402
 
 BUN = shutil.which("bun") or str(Path.home() / ".bun/bin/bun")
 VENDOR = CODE / "acp" / "vendor" / "omp" / "pi-ai" / "src"
@@ -22,7 +22,7 @@ VENDOR = CODE / "acp" / "vendor" / "omp" / "pi-ai" / "src"
 
 class OutputCeilingTests(unittest.TestCase):
     def test_agent_ceiling_is_below_the_model_ceiling_and_context_is_unchanged(self):
-        model = catalog.model("qwen4")
+        model = catalog.model("inkling2-mini")
         output = model["agent"]["output"]
         self.assertEqual(model["context"], 131072)
         self.assertEqual(model["max_output"], 65536)  # the direct API keeps the model's own ceiling
@@ -31,23 +31,23 @@ class OutputCeilingTests(unittest.TestCase):
         self.assertLessEqual(output["thinking_token_budget"], output["max_tokens"] - 4096)
 
     def test_every_profile_sends_the_agent_ceiling_and_reasoning_budget(self):
-        output = catalog.model("qwen4")["agent"]["output"]
-        for row in catalog.profiles("qwen4"):
+        output = catalog.model("inkling2-mini")["agent"]["output"]
+        for row in catalog.profiles("inkling2-mini"):
             text = instance.provider_yaml(row["id"])
             self.assertIn(f"maxTokens: {output['max_tokens']}\n", text)
             self.assertIn(f"thinking_token_budget: {output['thinking_token_budget']}\n", text)
             self.assertIn("contextWindow: 131072\n", text)
             self.assertNotIn("maxTokens: 65536", text)
-        self.assertEqual(instance.profile_problems("qwen4"), [])  # profiles still differ only in effort
+        self.assertEqual(instance.profile_problems("inkling2-mini"), [])  # profiles still differ only in effort
 
     def test_runtime_config_and_server_command_keep_the_model_ceiling(self):
-        config = instance.runtime_config("qwen4")
+        config = instance.runtime_config("inkling2-mini")
         self.assertEqual((config["context"], config["max_output"]), (131072, 65536))
-        argv, _ = instance.server_command("qwen4")
+        argv, _ = instance.server_command("inkling2-mini")
         self.assertNotIn("--thinking-token-budget", argv)  # server default untouched: the budget is the agent's
 
     def test_catalog_refuses_unsafe_output_settings(self):
-        base = catalog.model("qwen4")
+        base = catalog.model("inkling2-mini")
         cases = {
             "above the model ceiling": ("output", "max_tokens", 70000),
             "too small to be useful": ("output", "max_tokens", 8192),
@@ -68,15 +68,15 @@ class OutputCeilingTests(unittest.TestCase):
         self.assertIsNone(catalog.agent_output_problem(base))
 
     def test_generated_profiles_carry_the_guard_and_the_catalog_default(self):
-        registry = instance.agent_profiles("qwen4")
-        guard = {k: v for k, v in catalog.model("qwen4")["agent"]["repetition_guard"].items() if k != "why"}
+        registry = instance.agent_profiles("inkling2-mini")
+        guard = {k: v for k, v in catalog.model("inkling2-mini")["agent"]["repetition_guard"].items() if k != "why"}
         self.assertEqual(registry["default"], catalog.default_profile()["id"])
         for profile in registry["profiles"].values():
             self.assertEqual(profile["output_guard"], guard)
 
     def test_doctor_rows_follow_the_generated_files(self):
-        with mock.patch.object(instance, "instance", return_value=Path("/nonexistent-dsq4-instance")):
-            controls = instance.output_controls("qwen4")
+        with mock.patch.object(instance, "instance", return_value=Path("/nonexistent-dsink-instance")):
+            controls = instance.output_controls("inkling2-mini")
         self.assertTrue(controls["problems"])  # nothing generated: the row cannot be green
         self.assertEqual(controls["fired"], 0)
 
@@ -85,45 +85,45 @@ class AgentLaunchTests(unittest.TestCase):
     """The launcher pins the catalog's edit tool, lets the guard record its stops through the sandbox, and passes the
     validation-only overrides through only when they are set."""
 
-    def plan(self, profile_id="qwen4-low", **env):
-        from dsq4 import agent, profiles
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(profiles, "registry", lambda: instance.agent_profiles("qwen4")), \
+    def plan(self, profile_id="inkling2-mini-low", **env):
+        from dsink import agent, profiles
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(profiles, "registry", lambda: instance.agent_profiles("inkling2-mini")), \
                 mock.patch.dict(os.environ, env):
-            for key in ("DSQ4_EDIT_MODE_TEST", "DSQ4_WIRE_RECEIPT"):
+            for key in ("DSINK_EDIT_MODE_TEST", "DSINK_WIRE_RECEIPT"):
                 if key not in env:
                     os.environ.pop(key, None)
             return agent.launch_plan(profile_id, Path(folder).resolve(), create=False)
 
     def test_edit_mode_is_pinned_from_the_catalog(self):
-        mode = catalog.model("qwen4")["agent"]["edit_mode"]
-        for row in catalog.profiles("qwen4"):
+        mode = catalog.model("inkling2-mini")["agent"]["edit_mode"]
+        for row in catalog.profiles("inkling2-mini"):
             self.assertEqual(self.plan(row["id"])["env"]["PI_EDIT_VARIANT"], mode)
-        self.assertEqual(self.plan(DSQ4_EDIT_MODE_TEST="patch")["env"]["PI_EDIT_VARIANT"], "patch")
+        self.assertEqual(self.plan(DSINK_EDIT_MODE_TEST="patch")["env"]["PI_EDIT_VARIANT"], "patch")
         with self.assertRaises(SystemExit):
-            self.plan(DSQ4_EDIT_MODE_TEST="sloppy")  # approximate matching is never offered
+            self.plan(DSINK_EDIT_MODE_TEST="sloppy")  # approximate matching is never offered
 
     def test_catalog_refuses_unknown_edit_modes(self):
-        model = copy.deepcopy(catalog.model("qwen4"))
+        model = copy.deepcopy(catalog.model("inkling2-mini"))
         model["agent"]["edit_mode"] = "vim"
         self.assertIsNotNone(catalog.agent_output_problem(model))
 
     def test_sandbox_lets_the_guard_record_only_its_own_file(self):
         rules = self.plan()["rules"]
-        self.assertIn('(allow file-write* (literal "' + str(instance.instance("qwen4") / "state/output-guard.jsonl") + '"))', rules)
-        self.assertNotIn('(allow file-write* (subpath "' + str(instance.instance("qwen4") / "state"), rules)
+        self.assertIn('(allow file-write* (literal "' + str(instance.instance("inkling2-mini") / "state/output-guard.jsonl") + '"))', rules)
+        self.assertNotIn('(allow file-write* (subpath "' + str(instance.instance("inkling2-mini") / "state"), rules)
         with tempfile.TemporaryDirectory() as folder:
             receipt = str(Path(folder) / "wire.jsonl")
-            self.assertIn(json.dumps(receipt), self.plan(DSQ4_WIRE_RECEIPT=receipt)["rules"])
+            self.assertIn(json.dumps(receipt), self.plan(DSINK_WIRE_RECEIPT=receipt)["rules"])
             self.assertNotIn("wire.jsonl", self.plan()["rules"])
 
 
-@unittest.skipUnless(Path(BUN).exists() and VENDOR.is_dir(), "needs Bun and Q4's Oh My Pi sources")
+@unittest.skipUnless(Path(BUN).exists() and VENDOR.is_dir(), "needs Bun and Inkling's Oh My Pi sources")
 class RepetitionGuardFixtureTests(unittest.TestCase):
     """tests/js/repetition_guard_fixture.ts: streams A-E fed to the guard and through the real transport."""
 
     @classmethod
     def setUpClass(cls):
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("DSQ4_GUARD", "DSQ4_WIRE", "DSQ4_LATENCY", "DSQ4_INSTANCE"))}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("DSINK_GUARD", "DSINK_WIRE", "DSINK_LATENCY", "DSINK_INSTANCE"))}
         result = subprocess.run([BUN, "run", str(CODE / "tests/js/repetition_guard_fixture.ts")], cwd=CODE, env=env,
                                 capture_output=True, text=True, timeout=120)
         if result.returncode:

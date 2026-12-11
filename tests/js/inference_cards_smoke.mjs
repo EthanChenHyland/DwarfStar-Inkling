@@ -1,5 +1,5 @@
 // Headless smoke test for app/workstation/web/inference.js (M13): loads the real file against a stub DOM, feeds it
-// dsq4.inference/1 snapshots and receipts through a model's life (offline, running, decode, a receipt, a restart, an
+// dsink.inference/1 snapshots and receipts through a model's life (offline, running, decode, a receipt, a restart, an
 // unavailable read, a newer schema with unknown fields) and prints what each state renders. No dependencies.
 // Run: node tests/js/inference_cards_smoke.mjs
 import { readFileSync } from "node:fs";
@@ -10,17 +10,17 @@ const source = readFileSync(fileURLToPath(new URL("../../app/workstation/web/inf
 const container = { innerHTML: "", isConnected: true };
 const frames = [];
 const sandbox = {
-  window: { DwarfStarQ4: { S: {}, api: async () => ({ ok: true, live: {} }) } },
+  window: { DwarfStarInkling: { S: {}, api: async () => ({ ok: true, live: {} }) } },
   requestAnimationFrame: (f) => frames.push(f),
   console,
 };
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
-const Q = sandbox.window.DwarfStarQ4.Inference;
+const Q = sandbox.window.DwarfStarInkling.Inference;
 const flush = () => { while (frames.length) frames.shift()(); return container.innerHTML; };
 
 const snap = (over = {}) => ({
-  kind: "inference", schema: "dsq4.inference/1", t: 100, state: "running",
+  kind: "inference", schema: "dsink.inference/1", t: 100, state: "running",
   runtime: { instance: "aaaa0000aaaa", started_at: 50, verify_rows: "all", thermal_state: "nominal", memory_pressure: "normal", vision: true, max_context_tokens: 131072 },
   live: { phase: "idle", active_requests: 0, requests: [] },
   lifetime: { requests: 3, decode_tokens: 900, prefill_tokens: 2000, decode_tokens_per_second: 110.2, prefill_tokens_per_second: 259.7, ttft_ms: { p50: 148, p95: 300, samples: 3 }, drafted: 428, accepted: 238, acceptance: 0.556, reuse: 0.4, prompt_tokens: 1000 },
@@ -33,7 +33,7 @@ const snap = (over = {}) => ({
 const out = {};
 Q.mountInto(container);
 out.before = flush();
-Q.onEvent({ kind: "inference", schema: "dsq4.inference/1", state: "offline" });
+Q.onEvent({ kind: "inference", schema: "dsink.inference/1", state: "offline" });
 out.offline = flush();
 Q.onEvent(snap());
 out.idle = flush();
@@ -48,12 +48,12 @@ out.stopped = flush();
 Q.onEvent({ kind: "inference_request", t: 102, scope: "request", ttft_ms: 999 });
 Q.onEvent(snap({ t: 300, runtime: { instance: "bbbb0000bbbb", started_at: 200, vision: false }, ple: undefined, lifetime: {}, memory: {} }));
 out.restarted = flush();
-Q.onEvent({ kind: "inference", schema: "dsq4.inference/1", state: "unavailable" });
+Q.onEvent({ kind: "inference", schema: "dsink.inference/1", state: "unavailable" });
 out.unavailable = flush();
 // A fresh engine has counted nothing yet: Splash's zero rates and empty percentiles are not measurements.
 Q.onEvent(snap({ t: 350, runtime: { instance: "cccc0000cccc", started_at: 340 }, lifetime: { requests: 0, decode_tokens: 0, prefill_tokens: 0, prompt_tokens: 0, drafted: 0,
   decode_tokens_per_second: 0, prefill_tokens_per_second: 0, ttft_ms: { p50: 0, p95: 0, samples: 0 }, acceptance: 0, reuse: 0 } }));
 out.fresh = flush();
-Q.onEvent(snap({ schema: "dsq4.inference/2", t: 400, brand_new_section: { anything: [1, 2, 3] }, window: { decode_tokens: 0 } }));
+Q.onEvent(snap({ schema: "dsink.inference/2", t: 400, brand_new_section: { anything: [1, 2, 3] }, window: { decode_tokens: 0 } }));
 out.newer = flush();
 console.log(JSON.stringify(out));

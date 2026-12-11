@@ -3,14 +3,14 @@
 import {resolve} from 'node:path';
 import {readFileSync} from 'node:fs';
 /** Repository root (product code). */
-export const HOME=process.env.DSQ4_HOME??resolve(import.meta.dir,'..');
+export const HOME=process.env.DSINK_HOME??resolve(import.meta.dir,'..');
 /** Local data root (models, state, caches). */
-export const DATA=process.env.DSQ4_DATA??'';
+export const DATA=process.env.DSINK_DATA??'';
 /** Runtime root of the current model: generated config plus mutable state. */
-export const ROOT=process.env.DSQ4_INSTANCE??'';
-export const PY=process.env.DSQ4_PYTHON??'python3';
-/** Environment that lets a child Python process import the dsq4 package for the current model. */
-export const PYENV={PYTHONPATH:HOME+'/src',DSQ4_HOME:HOME,DSQ4_DATA:DATA,DSQ4_MODEL:process.env.DSQ4_MODEL??'',DSQ4_INSTANCE:ROOT,PYTHONDONTWRITEBYTECODE:'1'};
+export const ROOT=process.env.DSINK_INSTANCE??'';
+export const PY=process.env.DSINK_PYTHON??'python3';
+/** Environment that lets a child Python process import the dsink package for the current model. */
+export const PYENV={PYTHONPATH:HOME+'/src',DSINK_HOME:HOME,DSINK_DATA:DATA,DSINK_MODEL:process.env.DSINK_MODEL??'',DSINK_INSTANCE:ROOT,PYTHONDONTWRITEBYTECODE:'1'};
 /** Files that belong to the model's runtime root; everything else named by a relative path is product code. */
 const INSTANCE_PREFIXES=['runtime.json','acp/profiles.json','acp/providers/','acp/models.yml','state/','assets.json'];
 const SHARED_CONFIG=new Map([['acp/approval.json','config/approval.json'],['acp/permission-runtime.json','config/permission-runtime.json']]);

@@ -28,7 +28,7 @@ print(json.dumps({"heavyweight_processes": found, "production_start_refused": re
 
 
 def main() -> int:
-    with tempfile.TemporaryDirectory(prefix="dsq4-prodguard-") as folder:
+    with tempfile.TemporaryDirectory(prefix="dsink-prodguard-") as folder:
         scratch = Path(folder)
         for name in ("assets", "data", "cache", "logs", "home"):
             (scratch / name).mkdir()

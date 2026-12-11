@@ -1,4 +1,4 @@
-"""Acquisition: pinned, resumable, verified, atomic, Q4-only. Runs against a local HTTP server; nothing leaves the Mac."""
+"""Acquisition: pinned, resumable, verified, atomic, Inkling-only. Runs against a local HTTP server; nothing leaves the Mac."""
 import hashlib
 import http.server
 import io
@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dsq4 import acquire, identity
-from dsq4.identity import Production
+from dsink import acquire, identity
+from dsink.identity import Production
 
 PAYLOAD = bytes(range(256)) * 4096  # 1 MiB
 
@@ -136,13 +136,39 @@ class DownloadTests(unittest.TestCase):
         with self.assertRaises(identity.IsolationError):
             acquire.download("http://127.0.0.1:1/x", Production.roots()["assets"] / "Models/x.bin", spec("x.bin", b"x"))
         with self.assertRaises(acquire.AcquisitionError):
-            acquire.hub_url("mlx-community/Qwen4-35B-A3B-4bit", "main", "config.json")
+            acquire.hub_url("mlx-community/Inkling 2 Mini-4bit", "main", "config.json")
         self.assertEqual(acquire.hub_url("r/m", "a" * 40, "f.json"), "https://huggingface.co/r/m/resolve/" + "a" * 40 + "/f.json")
 
     def test_the_disk_gate_reserves_margin_and_the_cache_ceiling(self):
-        with mock.patch.object(acquire, "free_bytes", return_value=40 * acquire.GIB):
-            self.assertFalse(acquire.disk_gate(10 * acquire.GIB, self.root)["ok"])  # 11 + 32 > 40
-            self.assertTrue(acquire.disk_gate(10 * acquire.GIB, self.root, ceiling_gib=0)["ok"])
+        with mock.patch.object(acquire, "free_bytes", return_value=70 * acquire.GIB):
+            self.assertFalse(acquire.disk_gate(40 * acquire.GIB, self.root)["ok"])  # 44 + 32 > 70
+            self.assertTrue(acquire.disk_gate(10 * acquire.GIB, self.root, ceiling_gib=0)["ok"])  # leaves 60 >= 50
+
+    def test_the_disk_gate_keeps_fifty_gib_free_after_the_download(self):
+        gate = acquire.disk_gate(10 * acquire.GIB, self.root, ceiling_gib=0, free=59 * acquire.GIB)
+        self.assertFalse(gate["ok"])  # room for the bytes, but only 49 GiB would be left
+        self.assertEqual(gate["free_after_bytes"], 49 * acquire.GIB)
+        self.assertTrue(acquire.disk_gate(10 * acquire.GIB, self.root, ceiling_gib=0, free=60 * acquire.GIB)["ok"])
+        self.assertEqual(acquire.FREE_FLOOR_GIB, 50)
+
+    def test_the_download_ceiling_is_25_gib_and_refuses_before_any_byte(self):
+        self.assertEqual(acquire.DOWNLOAD_CEILING_GIB, 25)
+        under = acquire.download_budget({"model": 20 * acquire.GIB, "runtime": 1 * acquire.GIB})
+        over = acquire.download_budget({"model": 24 * acquire.GIB, "runtime": 2 * acquire.GIB})
+        self.assertTrue(under["ok"])
+        self.assertFalse(over["ok"])
+        with self.assertRaises(acquire.AcquisitionError):
+            acquire.require_budget(over)
+        with mock.patch.object(acquire, "download_budget", return_value=over), mock.patch.object(acquire, "download") as fetch:
+            with self.assertRaises(acquire.AcquisitionError):
+                acquire.acquire_model("inkling2-mini")
+            fetch.assert_not_called()
+
+    def test_the_real_plan_fits_the_ceiling(self):
+        budget = acquire.download_budget()  # temporary roots: everything still to download
+        self.assertTrue(budget["ok"], budget)
+        self.assertLess(budget["remaining_bytes"], 25 * acquire.GIB)
+        self.assertGreater(budget["remaining_bytes"], 20 * 10**9)
 
     def test_a_second_acquisition_is_locked_out(self):
         with acquire.Lock(self.root / ".lock"), self.assertRaises(acquire.AcquisitionError):
@@ -164,18 +190,18 @@ class ModelAcquisitionTests(unittest.TestCase):
                 mock.patch.object(acquire, "directory_assets", return_value={"target": asset}), \
                 mock.patch.object(acquire, "hub_url", side_effect=lambda r, v, n: f"{s.base}/{r}/resolve/{v}/{n}"), \
                 mock.patch.object(acquire, "free_bytes", return_value=1 << 50), \
-                mock.patch("dsq4.instance.verify_assets", return_value={"verified": True, "errors": []}):
-            result = acquire.acquire_model("qwen4")
+                mock.patch("dsink.instance.verify_assets", return_value={"verified": True, "errors": []}):
+            result = acquire.acquire_model("inkling2-mini")
             directory = Path(folder) / asset["path"]
             marker = json.loads((directory / acquire.COMPLETE).read_text())
             self.assertEqual(result["roles"]["target"]["state"], "acquired")
             self.assertEqual(marker["revision"], "b" * 40)
             self.assertEqual({f["name"] for f in marker["files"]}, set(files))
-            self.assertTrue((Path(folder) / "Manifests/models/qwen4-target.json").is_file())
-            self.assertTrue(acquire.verify_model("qwen4", full=True)["ok"])
-            self.assertEqual(acquire.acquire_model("qwen4")["roles"]["target"]["state"], "already complete")
+            self.assertTrue((Path(folder) / "Manifests/models/inkling2-mini-target.json").is_file())
+            self.assertTrue(acquire.verify_model("inkling2-mini", full=True)["ok"])
+            self.assertEqual(acquire.acquire_model("inkling2-mini")["roles"]["target"]["state"], "already complete")
             (directory / "model.safetensors").write_bytes(PAYLOAD[:-1] + b"\x00")
-            self.assertFalse(acquire.verify_model("qwen4", full=True)["ok"])
+            self.assertFalse(acquire.verify_model("inkling2-mini", full=True)["ok"])
 
 
 class RuntimeAcquisitionTests(unittest.TestCase):
@@ -212,7 +238,7 @@ class RuntimeAcquisitionTests(unittest.TestCase):
         result, root = self.run_acquire(b"engine", b"engine")
         self.assertEqual(result["state"], "installed")
         self.assertTrue((root / "Runtimes/splash-x/engine/splash").is_file())
-        self.assertTrue((root / "Runtimes/splash-x/dsq4-runtime.json").is_file())
+        self.assertTrue((root / "Runtimes/splash-x/dsink-runtime.json").is_file())
         self.assertFalse((root / "Runtimes/splash-x.partial").exists())
 
     def test_a_published_hash_mismatch_is_never_promoted(self):
@@ -238,7 +264,7 @@ class NotInSetupTests(unittest.TestCase):
         """Setup may name the explicit acquire commands in its advice, but never imports or calls one."""
         import ast
 
-        tree = ast.parse((Path(__file__).resolve().parents[1] / "src/dsq4/setup.py").read_text())
+        tree = ast.parse((Path(__file__).resolve().parents[1] / "src/dsink/setup.py").read_text())
         imported = {alias.name for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom)) for alias in node.names}
         self.assertNotIn("acquire", imported)
         called = {node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")

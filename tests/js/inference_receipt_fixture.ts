@@ -1,4 +1,4 @@
-// Model-free M13 fixture (run by tests/test_m13_telemetry.py with Bun): Q4's real agent transport (acp/transport.ts)
+// Model-free M13 fixture (run by tests/test_m13_telemetry.py with Bun): Inkling's real agent transport (acp/transport.ts)
 // streams synthetic Splash responses from a fake server through Oh My Pi's real parser, and the inference_request
 // receipts it sends are caught on a loopback UDP port of this process. Prints one JSON object of scalar results.
 import dgram from 'node:dgram';
@@ -7,9 +7,9 @@ const received:any[]=[];
 const socket=dgram.createSocket('udp4');
 socket.on('message',(m)=>{try{received.push(JSON.parse(String(m)));}catch{received.push({unparsable:true});}});
 await new Promise<void>((r)=>socket.bind(0,'127.0.0.1',()=>r()));
-process.env.DSQ4_TELEMETRY_PORT=String((socket.address() as any).port);
-process.env.DSQ4_TELEMETRY='1';
-process.env.DSQ4_PROFILE_ID='qwen4-low';
+process.env.DSINK_TELEMETRY_PORT=String((socket.address() as any).port);
+process.env.DSINK_TELEMETRY='1';
+process.env.DSINK_PROFILE_ID='inkling2-mini-low';
 const {guardedStream,API}=await import('../../acp/transport.ts');
 const {Latency}=await import('../../acp/latency.ts');
 const {GUARD_DEFAULTS}=await import('../../acp/repetition-guard.ts');
@@ -51,7 +51,7 @@ async function run(kind:string){
  const fetch=async(_url:any,_init:any)=>{
   const body=new ReadableStream({pull(c){if(sent>=events.length){c.close();return;}c.enqueue(enc.encode(events[sent++]));}});
   return new Response(body,{status:200,headers:{'content-type':'text/event-stream'}});};
- const model={id:'qwen4-35b-a3b',name:'fixture',provider:'dsq4-local',api:API,baseUrl:'http://127.0.0.1:9/v1',reasoning:true,thinking:{mode:'effort',efforts:['low'],defaultLevel:'low'},
+ const model={id:'inkling-2-mini',name:'fixture',provider:'dsink-local',api:API,baseUrl:'http://127.0.0.1:9/v1',reasoning:true,thinking:{mode:'effort',efforts:['low'],defaultLevel:'low'},
   input:['text'],contextWindow:131072,maxTokens:32768,cost:{input:0,output:0,cacheRead:0,cacheWrite:0},
   compat:{supportsReasoningEffort:true,reasoningContentField:'reasoning_content',replayReasoningContent:true,supportsDeveloperRole:false,thinkingFormat:'qwen-chat-template',qwenTemplateReasoningEffort:true,
    extraBody:{reasoning_effort:'low',chat_template_kwargs:{enable_thinking:true,reasoning_effort:'low'},thinking_token_budget:24576}}};

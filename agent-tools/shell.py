@@ -9,13 +9,13 @@ sys.path.insert(0, str(TOOLS.parent / "src"))
 from policy.redaction import redact, secret_values
 
 from permissions import decision
-from dsq4.approval_policy import mode, record
+from dsink.approval_policy import mode, record
 
 
 DENIED = {
-    "git_push": "Denied: git push is not available to DwarfStar Q4 agent sessions (M10 policy). Commit locally; the operator "
+    "git_push": "Denied: git push is not available to DwarfStar Inkling agent sessions (M10 policy). Commit locally; the operator "
                 "pushes from their own terminal.",
-    "git_policy_tampering": "Denied: DwarfStar Q4's git settings (no push; outside Full Auto also no SSH, no askpass, no "
+    "git_policy_tampering": "Denied: DwarfStar Inkling's git settings (no push; outside Full Auto also no SSH, no askpass, no "
                             "global config) cannot be overridden by the agent (M10 policy).",
 }
 APPROVAL = "Approval required: request an explicit operator action for global/system/credential changes. The sandbox does not self-escalate."
@@ -23,27 +23,27 @@ APPROVAL = "Approval required: request an explicit operator action for global/sy
 
 def restricted(command):
     # User confirmation does not weaken hard OS/global/credential boundaries.
-    return decision(command, os.environ["DSQ4_WORKSPACE"])["sandbox_blocked"]
+    return decision(command, os.environ["DSINK_WORKSPACE"])["sandbox_blocked"]
 
 
 def refusal(command):
-    return DENIED.get(decision(command, os.environ["DSQ4_WORKSPACE"])["category"], APPROVAL)
+    return DENIED.get(decision(command, os.environ["DSINK_WORKSPACE"])["category"], APPROVAL)
 
 
 def main():
     p = json.load(sys.stdin)
-    workspace = Path(os.environ["DSQ4_WORKSPACE"]).resolve()
+    workspace = Path(os.environ["DSINK_WORKSPACE"]).resolve()
     if Path.cwd().resolve() != workspace:
         raise ValueError("Workspace mismatch")
     lib = ctypes.CDLL("/usr/lib/libsandbox.1.dylib")
-    if os.environ.get("DSQ4_TOOLING_ACTIVE") != "1" or (
+    if os.environ.get("DSINK_TOOLING_ACTIVE") != "1" or (
         mode() != "full_auto" and lib.sandbox_check(os.getpid(), b"appleevent-send", 0) != 1
     ):
         raise ValueError("Development shell requires inherited macOS sandbox")
     command = p["command"]
     started = time.monotonic()
     stamp = time.time_ns()
-    logs = workspace / ".dsq4-tooling-logs"
+    logs = workspace / ".dsink-tooling-logs"
     logs.mkdir(exist_ok=True)
     values = secret_values(workspace)
     receipt = {

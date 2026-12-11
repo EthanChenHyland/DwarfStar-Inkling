@@ -1,4 +1,4 @@
-"""DwarfStar Q4 command approval categories; OS confinement remains authoritative.
+"""DwarfStar Inkling command approval categories; OS confinement remains authoritative.
 This is an intent gate, not a proof of arbitrary program behavior. Unknown shell
 indirection is confirmed; existing workspace-local programs keep normal access.
 """
@@ -7,7 +7,7 @@ from pathlib import Path
 import json, os, re, shlex, sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from dsq4.approval_policy import mode
+from dsink.approval_policy import mode
 
 
 # git's global options that take a separate value (git [-C dir] [-c k=v] ... <command>).
@@ -92,7 +92,7 @@ def path_shaped(token):
 def git_push(text):
     """Whether any simple command of the line runs `git push` (also `git-push`, after git's global options, behind
     the wrappers above, or as an alias to push defined on the same line). M10: denied outright in Workspace Auto and
-    Ask; Q4's git configuration also rewrites every push URL to a helper that does not exist (boundary.environment),
+    Ask; Inkling's git configuration also rewrites every push URL to a helper that does not exist (boundary.environment),
     so a push this parser cannot see still fails before any remote is contacted."""
     try:
         commands = segments(text.replace("\n", "\n;"))
@@ -137,7 +137,7 @@ def git_push(text):
     return False
 
 
-# Q4's own git settings (boundary.environment) are not the agent's to override or clear. Full Auto keeps the
+# Inkling's own git settings (boundary.environment) are not the agent's to override or clear. Full Auto keeps the
 # operator's SSH, askpass and global configuration, so there only the variables that could undo the push rewrite count.
 GIT_TAMPERING = r"\bGIT_(?:CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS|GLOBAL|NOSYSTEM|SYSTEM)|CONFIG|SSH_COMMAND|SSH|ASKPASS|EXEC_PATH)\b"
 GIT_TAMPERING_FULL_AUTO = r"\bGIT_(?:CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS|GLOBAL|NOSYSTEM|SYSTEM)|CONFIG|EXEC_PATH)\b"
