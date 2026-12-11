@@ -214,7 +214,7 @@ def _installation() -> list[dict]:
         for label, key, configured, hint in (
                 ("vision (model)", "vision", serving_vision, "Splash loads the tower unless serve.language_only; validate with scripts/validate/vision/direct_vision.py."),
                 ("vision in Workstation chats", "vision_workstation", offered, "Validate with scripts/validate/vision/workstation_image.py."),
-                ("vision in the agent", "vision_agent", offered, "Validate with an image-assisted agent task (docs/M4-VISION.md)."),
+                ("vision in the agent", "vision_agent", offered, "Validate with an image-assisted agent task (docs/M3-VISION.md)."),
                 ("vision in Zed", "vision_zed", offered, "Paste an image into a 'Inkling · ' thread in Zed's agent panel and ask about it.")):
             text = status.get(key, "")
             if not tower_installed:
@@ -230,7 +230,7 @@ def _installation() -> list[dict]:
         rows.append(_check("Models", f"{model['short_name']} reasoning profiles",
                            "error" if problems else "ok" if reasoning.startswith("validated") else "pending",
                            "; ".join(problems) if problems else f"{labels}: {reasoning or 'not validated'}",
-                           "Run `bin/dsink generate`; validate with scripts/validate/profiles/ (docs/M5-REASONING.md)."))
+                           "Run `bin/dsink generate`; validate with scripts/validate/profiles/ (docs/M2-AGENT.md)."))
         agent_status = status.get("agent", "")
         if agent_status.startswith("validated"):
             rows.append(_check("Models", f"{model['short_name']} agent integration", "ok", agent_status,
@@ -240,7 +240,7 @@ def _installation() -> list[dict]:
                                agent_status or "deferred: the Inkling agent (Oh My Pi copy, tools) is not yet connected to the live model",
                                "The agent milestone connects the agent to the live model."))
         # M13: ready once the runtime reports inference telemetry (backend "inference": "status") and the live
-        # validation is recorded; routing and other engine-internal detail stay deferred (docs/M13-TELEMETRY.md).
+        # validation is recorded; routing and other engine-internal detail stay deferred (docs/M5-TELEMETRY.md).
         telemetry_status = status.get("telemetry", "")
         if telemetry_status:
             ready = telemetry_status.startswith("validated") and (model.get("backend") or {}).get("telemetry", {}).get("inference") == "status"
@@ -254,7 +254,7 @@ def _installation() -> list[dict]:
                            "; ".join(controls["problems"]) if controls["problems"] else
                            f"{controls['max_tokens']:,} tokens per agent request, reasoning closed at {controls['thinking_token_budget']:,}; "
                            f"direct API up to {controls['api_max_output']:,}",
-                           "Run `bin/dsink generate` (docs/M7-RELIABILITY.md)."))
+                           "Run `bin/dsink generate` (docs/M2-AGENT.md)."))
         if not controls["problems"]:
             fired = (f"fired {controls['fired']} time{'s' if controls['fired'] != 1 else ''}, last on {controls['last'].get('channel', '?')}"
                      if controls["fired"] else "has not fired")
@@ -262,13 +262,13 @@ def _installation() -> list[dict]:
                                f"active in the agent transport: reasoning at <= {g['reasoning']['max_distinct_ratio']} distinct for "
                                f"{g['reasoning']['sustain_checks'] * g['check_every_words']:,} words, reply at <= {g['content']['max_distinct_ratio']} for "
                                f"{g['content']['sustain_checks'] * g['check_every_words']:,} words; tool calls never cut; {fired}",
-                               "Its stops are recorded in the instance's state/output-guard.jsonl (docs/M7-RELIABILITY.md)."))
+                               "Its stops are recorded in the instance's state/output-guard.jsonl (docs/M2-AGENT.md)."))
         # M7: the agent's edit tool, pinned from the catalog (the launcher sets PI_EDIT_VARIANT for every profile).
         edit_mode = model["agent"]["edit_mode"]
         generated = {p.get("edit_mode") for p in (instance.agent_profiles(model_id)["profiles"].values())}
         rows.append(_check("Models", f"{model['short_name']} agent edit tool", "ok" if generated == {edit_mode} else "error",
                            f"{edit_mode}, pinned for every profile" if generated == {edit_mode} else f"profiles disagree: {sorted(map(str, generated))}",
-                           "Run `bin/dsink generate` (docs/M7-RELIABILITY.md)."))
+                           "Run `bin/dsink generate` (docs/M2-AGENT.md)."))
         # M10: OMP's per-turn history rewrites, pinned from the catalog for every profile.
         history = model["agent"]["history_policy"]
         generated = {p.get("history_policy") for p in instance.agent_profiles(model_id)["profiles"].values()}
@@ -276,7 +276,7 @@ def _installation() -> list[dict]:
                            (f"{history}: earlier tool results are never rewritten between requests (compaction.supersedeReads and "
                             "dropUseless off); compaction unchanged" if history == "stable" else f"{history}: OMP's own per-turn pruning")
                            if generated == {history} else f"profiles disagree: {sorted(map(str, generated))}",
-                           "Run `bin/dsink generate` (docs/M10-HARDENING.md)."))
+                           "Run `bin/dsink generate` (docs/M2-AGENT.md)."))
         rows += _inkling_rows(model_id, model, tower_installed)
         # The agent's generated configuration rows above say the configuration is well-formed; until Inkling's own agent
         # copy is installed and validated (agent milestone) none of it is ready to use.
@@ -395,7 +395,7 @@ def _agent_policy() -> list[dict]:
     return [_check("Integrations", "Agent git push", "error" if problems else "ok",
                    "; ".join(problems) if problems else "denied in Workspace Auto, Ask and Full Auto: the command is refused and "
                    "every push URL is rewritten to a helper that does not exist; local git unaffected",
-                   "Restore agent-tools/permissions.py and boundary.py (docs/M10-HARDENING.md, docs/M12-CORRECTNESS.md).")]
+                   "Restore agent-tools/permissions.py and boundary.py (docs/M2-AGENT.md).")]
 
 
 def _integrations() -> list[dict]:

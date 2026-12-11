@@ -140,7 +140,7 @@ def build() -> tuple[dict, dict]:
         "memory_policy": catalog.policy()["memory"],
         "telemetry": {"schema_version": telemetry.SCHEMA_VERSION, "event_port": telemetry.DEFAULT_EVENT_PORT,
                       "http_port": telemetry.DEFAULT_HTTP_PORT},
-        "documentation": {name: sha(CODE / name) for name in ("README.md", "LICENSE", "docs/ARCHITECTURE.md", "docs/PROVENANCE.md") if (CODE / name).is_file()},
+        "documentation": {name: sha(CODE / name) for name in ("README.md", "LICENSE", "PROVENANCE.md", "RELEASE-NOTES.md", "docs/ARCHITECTURE.md") if (CODE / name).is_file()},
         "known_limitations": limitations,
     }
     return seal, baseline

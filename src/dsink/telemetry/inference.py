@@ -17,7 +17,7 @@ Schema ``dsink.inference/1``. Every value says its scope, and scopes are never m
 
 Nothing here carries text: no prompt, response, reasoning, tool argument, file name, image or embedding. Unknown
 ``/status`` fields are ignored; a missing field stays missing (never a fabricated zero). Routing, shared-expert and
-per-stage timing are reported as ``unavailable``: stock Splash does not expose them (docs/M13-TELEMETRY.md).
+per-stage timing are reported as ``unavailable``: stock Splash does not expose them (docs/M5-TELEMETRY.md).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ POLL_HZ = 5.0
 FETCH_TIMEOUT_S = 1.0
 MAX_LIVE_REQUESTS = 8
 
-# What stock Splash 1.7.7-m1 cannot report without an engine patch (docs/M13-TELEMETRY.md, Layer B).
+# What stock Splash 1.7.7-m1 cannot report without an engine patch (docs/M5-TELEMETRY.md, Layer B).
 CAPABILITIES = {"performance": "status", "prefix_cache": "status", "draft": "request_and_lifetime", "memory": "status",
                 "ple": "none", "vision": "status", "routing": "unavailable", "shared_expert": "unavailable",
                 "stage_timing": "unavailable"}

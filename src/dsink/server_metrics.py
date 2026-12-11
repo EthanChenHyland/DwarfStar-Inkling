@@ -24,7 +24,7 @@ def expected_reuse(prior_prompt: int, prior_output: int, common_prefix: int | No
     deepest checkpoint is the last whole page of prompt + output - 1. Where the client rewrote history (an agent
     eliding an old tool result, say), the follow-up matches the cache only up to its first changed token,
     common_prefix, and resumes from the last whole page before it. Measured in M2 (45 + 44 -> 64) and over a whole
-    M3 agent session (docs/M3-AGENT.md)."""
+    agent session (docs/M2-AGENT.md)."""
     kept = prior_prompt + prior_output - 1 if prior_output else prior_prompt
     if common_prefix is not None:
         kept = min(kept, common_prefix)
