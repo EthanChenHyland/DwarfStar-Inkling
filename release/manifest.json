@@ -22,7 +22,7 @@
   "acp/omp-patch.json": "1177c8f8c731108fc25f77820f2bccdc84b11651aaa08056650e22af504343af",
   "config/models/inkling2-mini.json": "0b8fa6a41d1220b6e531aa8a64e7d3bd11963cd3adab67ea4fd3e676bb42aa04",
   "config/profiles.json": "521bcdc8cfb19f15b9ddcd96f1ec742b3e40f3d41ae5ac9b1ed477fc669416e8",
-  "config/runtime-policy.json": "b21bcf368776b18f1a9e88f3d2231b0d12bb10391dca20d56e2da1f586d6ab8f",
+  "config/runtime-policy.json": "48c3527d9a15d46c20e4c779d8f06f141ff1c71b2502877f95d8bd83ef72b8ca",
   "config/runtimes.json": "cc876f6483f34cfad3e5d79134c5a33e368d63e77064cb84d45122335c5eb875"
  },
  "identity": {
