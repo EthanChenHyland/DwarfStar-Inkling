@@ -103,3 +103,38 @@ class AppStatusTests(unittest.TestCase):
             self.assertFalse(status["current"])
             for reason in ("version 3.0", "another checkout", "icon", "bundle identifier"):
                 self.assertIn(reason, status["why"])
+
+
+class StartRecordTests(unittest.TestCase):
+    """A data root that never verified the model files (a second checkout, a restored Mac) could not start the model:
+    setup writes the start check's record from the files acquisition completed, and never downloads to do it."""
+
+    def run_setup(self, folder: Path, current: bool):
+        from dsink import instance, setup
+
+        target, draft = folder / "target", folder / "draft"
+        for d in (target, draft):
+            d.mkdir()
+            (d / catalog.COMPLETE).write_text("{}")
+        gate = mock.Mock(return_value=None) if current else mock.Mock(side_effect=RuntimeError("Model files are not verified yet."))
+        with mock.patch.object(catalog, "asset_paths", return_value={"target": target, "draft": draft}), \
+                mock.patch.object(instance, "assets_current", gate), \
+                mock.patch.object(diagnostics, "checks", return_value=[]):
+            return {s["step"]: s["result"] for s in setup.run(dry_run=True)["steps"]}
+
+    def test_an_unverified_data_root_gets_the_record(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.run_setup(Path(folder), current=False)["Model files (inkling2-mini)"], "would run")
+
+    def test_a_verified_data_root_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.run_setup(Path(folder), current=True)["Model files (inkling2-mini)"], "already done")
+
+    def test_the_doctor_blocks_a_start_it_knows_would_fail(self):
+        from dsink import instance
+
+        with mock.patch.object(instance, "assets_current", side_effect=RuntimeError("Model files are not verified yet.")):
+            row = diagnostics.start_record_row("inkling2-mini", "Inkling-2-Mini")
+        self.assertEqual((row["level"], row["detail"]), ("error", "Model files are not verified yet."))
+        with mock.patch.object(instance, "assets_current", return_value=None):
+            self.assertEqual(diagnostics.start_record_row("inkling2-mini", "Inkling-2-Mini")["level"], "ok")

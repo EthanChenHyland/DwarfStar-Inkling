@@ -289,7 +289,23 @@ def _installation() -> list[dict]:
         drift = instance.check(model_id)
         rows.append(_check("Models", f"{model['short_name']} generated configuration", "ok" if not drift else "error",
                            "matches the catalog" if not drift else "; ".join(drift), f"Run `bin/dsink generate --model {model_id}`."))
+        if tower_installed:
+            rows.append(start_record_row(model_id, model["short_name"]))
     return rows
+
+
+def start_record_row(model_id: str, short_name: str) -> dict:
+    """The start gate's own record (assets.json in the data root): a data root that never verified the installed files
+    cannot start the model, so the doctor says so instead of reporting ready."""
+    from dsink import instance
+
+    try:
+        instance.assets_current(model_id)
+        verified, detail = True, "the installed files are the verified files the start checks"
+    except (OSError, RuntimeError) as error:
+        verified, detail = False, str(error)
+    return _check("Models", f"{short_name} verified for start", "ok" if verified else "error", detail,
+                  f"Run `bin/dsink setup` or `bin/dsink assets --model {model_id}`.")
 
 
 # Capabilities validated after the M1 bring-up, as the catalog's capability_status keys and the milestone that owns them:

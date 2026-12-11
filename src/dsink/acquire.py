@@ -479,7 +479,9 @@ def runtime_main(argv: list[str]) -> int:
     runtime_id = next(iter(catalog.load()["runtimes"]["runtimes"]))
     try:
         if "--yes" not in argv:
-            _print({"dry_run": True, **plan_runtime(runtime_id), "budget": download_budget(), "to_download": "rerun with --yes"})
+            plan = plan_runtime(runtime_id)
+            _print({"dry_run": True, **plan, "budget": download_budget(),
+                    "to_download": "nothing: already installed (`bin/dsink release-check` verifies its hashes)" if plan.get("installed") else "rerun with --yes"})
             return 0
         _print(acquire_runtime(runtime_id))
         return 0
@@ -501,7 +503,9 @@ def model_main(argv: list[str]) -> int:
             print(__doc__)
             return 2
         if "--yes" not in argv:
-            plans = [{"dry_run": True, **plan_model(m), "budget": download_budget(), "to_download": "rerun with --yes"} for m in model_ids]
+            plans = [{"dry_run": True, **plan, "budget": download_budget(),
+                      "to_download": "nothing: every file present" if all(r.get("complete") for r in plan.get("roles", {}).values())
+                      else "rerun with --yes"} for plan in (plan_model(m) for m in model_ids)]
             _print(plans[0] if len(plans) == 1 else {"dry_run": True, "models": plans})
             return 0
         results = [acquire_model(m) for m in model_ids]

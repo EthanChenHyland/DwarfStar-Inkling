@@ -86,6 +86,27 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
     step("Configuration", bool(missing_roots) or any(drift.values()), generate,
          "roots exist; generated configuration matches the catalog")
 
+    # 1b. the start gate's record of the verified model files (assets.json in the data root). Acquisition writes it; a new
+    # data root pointed at files already acquired (a second checkout, a restored Mac) has none, and the model would not start.
+    for model_id in catalog.models():
+        # Complete = acquisition's own completion marker in every asset directory (setup never imports acquisition).
+        complete = all((Path(p) / catalog.COMPLETE).is_file() for p in catalog.asset_paths(model_id).values())
+        if not complete:
+            continue
+        try:
+            instance.assets_current(model_id)
+            stale = False
+        except (OSError, RuntimeError):
+            stale = True
+
+        def verify(model_id=model_id):
+            record = instance.verify_assets(model_id)
+            if not record["verified"]:
+                raise RuntimeError("; ".join(record["errors"]))
+            return f"{len(record['files'])} files verified against the catalog"
+
+        step(f"Model files ({model_id})", stale, verify, "verified; the start check's record matches the installed files")
+
     # 2. the agent's approval scoping
     from dsink import agent_patch
 
